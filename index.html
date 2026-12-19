@@ -98,7 +98,7 @@ table.t input{margin:0;min-height:40px;padding:8px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='13';
+const KEY='ff-v2',APPV='14';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -122,8 +122,8 @@ function newFlight(){const f={dof:new Date().toISOString().slice(0,10),crew:'2',
 function defaults(){return{settings:{filedBy:'',phone:'',operator:'CANNESAVIATIONACADEMY',endurance:'0522',speed:'N0120',rules:'V',ftype:'N'},aircraft:JSON.parse(JSON.stringify(FLEET)),cats:{},pics:[],flight:newFlight()}}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.flight)S=defaults();
-const FUEL0={taxi:0.5,cruise:5.2,hold:3.5,approach:1.5,finalRes:4.5,usable:28,kg:3};
-if(!S.settings.fuel)S.settings.fuel=Object.assign({},FUEL0);if(!S.conn)S.conn={relay:'',key:'',awUser:'',awPass:'',exUser:'',exPass:''};
+const FUEL0={taxi:0.5,cruise:5.2,hold:3.5,approach:1.5,finalRes:4,usable:28,kg:3};
+if(!S.settings.fuel)S.settings.fuel=Object.assign({},FUEL0);if(!S.settings.fuelFix4){if(S.settings.fuel.finalRes===4.5)S.settings.fuel.finalRes=4;S.settings.fuelFix4=1}if(!S.conn)S.conn={relay:'',key:'',awUser:'',awPass:'',exUser:'',exPass:''};
 if(!S.settings.mb)S.settings.mb=Object.assign({},MB0);Object.keys(MB_LIST).forEach(r=>{const a=S.aircraft[r];if(a&&a.mass==null){a.mass=MB_LIST[r][0];a.moment=MB_LIST[r][1]}});
 if(!S.flight.wx)S.flight.wx={};
 S.flight.legs.forEach(l=>{if(!l.mb)l.mb={front:'',rear:'',bag:''};if(!l.fuel)l.fuel={trip:'',altMode:'hold',altMin:'',addMin:'',extraMin:''}});
