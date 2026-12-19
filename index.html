@@ -22,6 +22,11 @@ nav button{background:none;border:0;color:#b9c3e0;font:inherit;font-size:15px;pa
 nav button.on{color:#fff;border-color:#ffd54a;font-weight:600}
 nav .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;background:#5b678f;vertical-align:middle}
 nav .dot.ok{background:#3ddc97}nav .dot.todo{background:#ffb020}
+nav button .n{display:inline-block;width:22px;height:22px;line-height:22px;border-radius:50%;background:#2a3970;color:#fff;font-size:12px;font-weight:700;text-align:center;margin-right:6px}
+nav button.on .n{background:#ffd54a;color:#111}nav button.done .n{background:#3ddc97;color:#06281b}
+.task{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}.task:last-child{border:0}.task .ic{width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;background:#98a2b3;font-size:14px}
+.task.ok .ic{background:var(--ok)}.task.ko .ic{background:var(--bad)}.task.run .ic{background:var(--acc);animation:pulse 1s infinite}.task.na .ic{background:#d0d5dd}.task small{display:block;color:var(--mut)}
+@keyframes pulse{50%{opacity:.4}}
 main{max-width:900px;margin:0 auto;padding:16px 14px 90px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
 .card h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
@@ -73,14 +78,11 @@ table.t input{margin:0;min-height:40px;padding:8px}
 <body>
 <header>
   <div class="top"><h1>Flight Folder</h1><div class="sub" id="sub"></div>
-    <button class="btn sm" data-a="newflight">Nouveau vol</button></div>
+    <button class="btn sm" data-a="settings">Réglages</button><button class="btn sm" data-a="newflight">Nouveau vol</button></div>
   <nav id="nav"></nav>
 </header>
 <main id="main"></main>
-<div class="bar">
-  <button class="btn" data-a="download">Télécharger le PDF</button>
-  <button class="btn gold" data-a="share">Partager / GoodNotes</button>
-</div>
+<div class="bar" id="bar"></div>
 <div id="toast"></div>
 <input type="file" id="f_folder" accept="application/pdf" hidden>
 <input type="file" id="f_fpl" accept="application/pdf" hidden>
@@ -97,7 +99,7 @@ table.t input{margin:0;min-height:40px;padding:8px}
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
 const KEY='ff-v2';
-const TABS=[['init','1 · Init'],['legs','2 · Legs & plan de vol'],['fuel','Fuel'],['docs','3 · Documents & PRM'],['safety','4 · Safety & Décision'],['set','Réglages']];
+const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
 const PILOT_DOCS=['Licence','Medical certificate','Id card / passport / Visa / Vaccine','Documentation'];
@@ -106,6 +108,8 @@ const SAFETY=[['FIRST-AID KIT','Y'],['SUPPLEMENTAL OXYGEN','N'],['HAND FIRE EXTI
 const FOURR=['Reglementary','Rentable','Realisable','Reasonable'];
 // Tableau « équipements avions » de l'école (codes 10a / 10b, renforcement GNSS, PBN)
 function ac(model,icao,a,b,gnss,pbn){return{model,icao,eq10a:a,eq10b:b,gnss,pbn,colour:''}}
+const MB_LIST={'F-GUVQ':[802,1934.09],'F-GUVN':[805.2,1935.64],'F-HDAI':[839,2047.14],'F-HDAZ':[834,2033.71],'F-HBOX':[840.5,2052.08],'F-HEAR':[805.3,1943.10],'F-HOVE':[846,2053.81],'F-GZMP':[849,2078.83]};
+const MB0={armFront:2.30,armRear:3.25,armBag:3.65,armFuel:2.63,maxMass:1150,maxBag:30,fwdLow:2.40,fwdBreak:980,fwdHigh:2.465,aft:2.59};
 const FLEET={
  'F-HEAR':ac('DA-40 GNS','DA40','SGY','B1','ABAS',''),'F-GUVN':ac('DA-40 GNS','DA40','SGY','B1','ABAS',''),'F-GUVQ':ac('DA-40 GNS','DA40','SGY','B1','ABAS',''),
  'F-HDAI':ac('DA-40 G1000','DA40','SDFGRY','S','ABAS','A1B2C2D2S1'),'F-HOVE':ac('DA-40 G1000','DA40','SDFGRY','S','ABAS','A1B2C2D2S1'),'F-GZMP':ac('DA-40 G1000','DA40','SDFGRY','S','ABAS','A1B2C2D2S1'),
@@ -113,15 +117,16 @@ const FLEET={
  'F-HCAN':ac('DA-42','DA42','SDGRY','S','ABAS','A1B2C2D2S1'),'F-HCAC':ac('DA-42W','DA42','SBDFGRY','S','SBAS','A1B2C2D2S1'),'F-HBCD':ac('DA-42W','DA42','SBDFGRY','S','SBAS','A1B2C2D2S1'),
  'F-HURI':ac('DA-42NG','DA42','SBDFGRY','B1','SBAS','A1B2C2D2S1'),'F-HUNI':ac('DA-42NG','DA42','SBDGRY','B1','SBAS','A1B2C2D2S1')};
 
-function newLeg(){return{dep:'',toalt:'',dest:'',alt1:'',alt2:'',ppr:{},boarding:'',eobt:'',ctot:'',fob:'',fplTime:'',speed:'',level:'VFR',route:'',eet:'',fuel:{trip:'',altMode:'hold',altMin:'',addMin:'',extraMin:''}}}
+function newLeg(){return{dep:'',toalt:'',dest:'',alt1:'',alt2:'',ppr:{},boarding:'',eobt:'',ctot:'',fob:'',fplTime:'',speed:'',level:'VFR',route:'',eet:'',fuel:{trip:'',altMode:'hold',altMin:'',addMin:'',extraMin:''},mb:{front:'',rear:'',bag:''}}}
 function newFlight(){const f={dof:new Date().toISOString().slice(0,10),crew:'2',pax:'0',reg:'',pic:'',deicing:'',bulletin:'',mel:'',legs:[newLeg()],cur:0,acdocs:{},pdocs:{},pnotes:{},imsafe:{},safety:{},r4:{},decision:'',decisionTxt:''};SAFETY.forEach((s,i)=>f.safety[i]=s[1]);return f}
 function defaults(){return{settings:{filedBy:'',phone:'',operator:'CANNESAVIATIONACADEMY',endurance:'0522',speed:'N0120',rules:'V',ftype:'N'},aircraft:JSON.parse(JSON.stringify(FLEET)),cats:{},pics:[],flight:newFlight()}}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.flight)S=defaults();
 const FUEL0={taxi:0.5,cruise:5.2,hold:3.5,approach:1.5,finalRes:4.5,usable:28,kg:3};
 if(!S.settings.fuel)S.settings.fuel=Object.assign({},FUEL0);if(!S.conn)S.conn={relay:'',key:'',awUser:'',awPass:'',exUser:'',exPass:''};
-S.flight.legs.forEach(l=>{if(!l.fuel)l.fuel={trip:'',altMode:'hold',altMin:'',addMin:'',extraMin:''}});
-let tab='init';
+if(!S.settings.mb)S.settings.mb=Object.assign({},MB0);Object.keys(MB_LIST).forEach(r=>{const a=S.aircraft[r];if(a&&a.mass==null){a.mass=MB_LIST[r][0];a.moment=MB_LIST[r][1]}});
+S.flight.legs.forEach(l=>{if(!l.mb)l.mb={front:'',rear:'',bag:''};if(!l.fuel)l.fuel={trip:'',altMode:'hold',altMin:'',addMin:'',extraMin:''}});
+let tab='init',prevTab='init';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* ---------- petite base locale pour les PDF modèles ---------- */
@@ -157,8 +162,20 @@ function fuelCalc(l){const P=S.settings.fuel,f=l.fuel||{},trip=num(f.trip);if(tr
  const m=(x,r)=>x==null?null:Math.round(x/r*60),Hm=m(H,P.cruise),Jm=m(J,P.cruise);
  return{A,B,C,D,E,F,G,H,J,K,L,M,trip,altMin,addMin:num(f.addMin)||0,extraMin:num(f.extraMin)||0,Hm,Jm,Km:K==null?null:Hm+Jm,Lm:Math.round(trip+(num(f.extraMin)||0)+P.taxi/P.cruise*60),Mm:m(M,P.hold),Kkg:K==null?null:K*P.kg,Lkg:(P.taxi+(trip+(num(f.extraMin)||0))/60*P.cruise)*P.kg}}
 function fuelAlerts(l){const c=fuelCalc(l),P=S.settings.fuel,a=[];if(!c)return a;if(c.K==null)a.push('FOB non renseigné');else{if(c.K<c.H-1e-9)a.push(`FOB ${fr(c.K)} USG inférieur au minimum requis ${fr(c.H)} USG`);if(c.K>P.usable+1e-9)a.push(`FOB ${fr(c.K)} USG supérieur au carburant utilisable ${P.usable} USG`)}return a}
+function fwdLimit(m){const P=S.settings.mb;return m<=P.fwdBreak?P.fwdLow:P.fwdLow+(m-P.fwdBreak)/(P.maxMass-P.fwdBreak)*(P.fwdHigh-P.fwdLow)}
+// Vr / Vref : tableau des SOP DA40 D (masse au décollage pour Vr, masse à l'atterrissage pour Vref)
+const vr=m=>m<=1000?55:m<=1092?57:59,vref=m=>m<=1000?63:m<=1092?67:71;
+function mbCalc(l){const P=S.settings.mb,a=plane(),c=fuelCalc(l);if(!a||a.mass==null||!c||c.K==null||num(l.mb.front)==null)return null;
+ const fs=num(l.mb.front)||0,rs=num(l.mb.rear)||0,bg=num(l.mb.bag)||0,fuel=c.Kkg,burn=c.Lkg;
+ const rows=[['Empty mass',a.mass,a.moment/a.mass,a.moment],['Front seats',fs,P.armFront,fs*P.armFront],['Rear seats',rs,P.armRear,rs*P.armRear],['Cabin baggage',bg,P.armBag,bg*P.armBag],['Take-off fuel',fuel,P.armFuel,fuel*P.armFuel]];
+ const tom=rows.reduce((t,r)=>t+r[1],0),tomo=rows.reduce((t,r)=>t+r[3],0),lm=tom-burn,lmo=tomo-burn*P.armFuel,tocg=tomo/tom,lcg=lmo/lm;
+ const inEnv=(m,cg)=>m<=P.maxMass+1e-9&&cg>=fwdLimit(m)-1e-9&&cg<=P.aft+1e-9,al=[];
+ if(tom>P.maxMass)al.push(`Masse au décollage ${fr(tom)} kg supérieure à ${P.maxMass} kg`);else if(!inEnv(tom,tocg))al.push(`Centrage au décollage ${fr(tocg,3)} m hors enveloppe`);
+ if(!inEnv(lm,lcg))al.push(`Masse ou centrage à l'atterrissage hors enveloppe`);if(bg>P.maxBag)al.push(`Bagages ${bg} kg supérieurs à ${P.maxBag} kg`);
+ return{rows,tom,tomo,tocg,burn,lm,lmo,lcg,al,vr:vr(tom),vref:vref(lm)}}
+function md5(s){function L(k,d){return(k<<d)|(k>>>(32-d))}function K(G,k){var I,d,F,H,x;F=(G&2147483648);H=(k&2147483648);I=(G&1073741824);d=(k&1073741824);x=(G&1073741823)+(k&1073741823);if(I&d){return(x^2147483648^F^H)}if(I|d){if(x&1073741824){return(x^3221225472^F^H)}else{return(x^1073741824^F^H)}}else{return(x^F^H)}}function r(d,F,k){return(d&F)|((~d)&k)}function q(d,F,k){return(d&k)|(F&(~k))}function p(d,F,k){return(d^F^k)}function n(d,F,k){return(F^(d|(~k)))}function u(G,F,aa,Z,k,H,I){G=K(G,K(K(r(F,aa,Z),k),I));return K(L(G,H),F)}function f(G,F,aa,Z,k,H,I){G=K(G,K(K(q(F,aa,Z),k),I));return K(L(G,H),F)}function D(G,F,aa,Z,k,H,I){G=K(G,K(K(p(F,aa,Z),k),I));return K(L(G,H),F)}function t(G,F,aa,Z,k,H,I){G=K(G,K(K(n(F,aa,Z),k),I));return K(L(G,H),F)}function e(G){var Z;var F=G.length;var x=F+8;var k=(x-(x%64))/64;var I=(k+1)*16;var aa=Array(I-1);var d=0;var H=0;while(H<F){Z=(H-(H%4))/4;d=(H%4)*8;aa[Z]=(aa[Z]|(G.charCodeAt(H)<<d));H++}Z=(H-(H%4))/4;d=(H%4)*8;aa[Z]=aa[Z]|(128<<d);aa[I-2]=F<<3;aa[I-1]=F>>>29;return aa}function B(x){var k="",F="",G,d;for(d=0;d<=3;d++){G=(x>>>(d*8))&255;F="0"+G.toString(16);k=k+F.substr(F.length-2,2)}return k}var C=Array();var P,h,E,v,g,Y,X,W,V;var S1=7,Q=12,N=17,M=22;var A=5,z=9,y=14,w=20;var o=4,m=11,l=16,j=23;var U=6,T=10,R=15,O=21;s=unescape(encodeURIComponent(s));C=e(s);Y=1732584193;X=4023233417;W=2562383102;V=271733878;for(P=0;P<C.length;P+=16){h=Y;E=X;v=W;g=V;Y=u(Y,X,W,V,C[P+0],S1,3614090360);V=u(V,Y,X,W,C[P+1],Q,3905402710);W=u(W,V,Y,X,C[P+2],N,606105819);X=u(X,W,V,Y,C[P+3],M,3250441966);Y=u(Y,X,W,V,C[P+4],S1,4118548399);V=u(V,Y,X,W,C[P+5],Q,1200080426);W=u(W,V,Y,X,C[P+6],N,2821735955);X=u(X,W,V,Y,C[P+7],M,4249261313);Y=u(Y,X,W,V,C[P+8],S1,1770035416);V=u(V,Y,X,W,C[P+9],Q,2336552879);W=u(W,V,Y,X,C[P+10],N,4294925233);X=u(X,W,V,Y,C[P+11],M,2304563134);Y=u(Y,X,W,V,C[P+12],S1,1804603682);V=u(V,Y,X,W,C[P+13],Q,4254626195);W=u(W,V,Y,X,C[P+14],N,2792965006);X=u(X,W,V,Y,C[P+15],M,1236535329);Y=f(Y,X,W,V,C[P+1],A,4129170786);V=f(V,Y,X,W,C[P+6],z,3225465664);W=f(W,V,Y,X,C[P+11],y,643717713);X=f(X,W,V,Y,C[P+0],w,3921069994);Y=f(Y,X,W,V,C[P+5],A,3593408605);V=f(V,Y,X,W,C[P+10],z,38016083);W=f(W,V,Y,X,C[P+15],y,3634488961);X=f(X,W,V,Y,C[P+4],w,3889429448);Y=f(Y,X,W,V,C[P+9],A,568446438);V=f(V,Y,X,W,C[P+14],z,3275163606);W=f(W,V,Y,X,C[P+3],y,4107603335);X=f(X,W,V,Y,C[P+8],w,1163531501);Y=f(Y,X,W,V,C[P+13],A,2850285829);V=f(V,Y,X,W,C[P+2],z,4243563512);W=f(W,V,Y,X,C[P+7],y,1735328473);X=f(X,W,V,Y,C[P+12],w,2368359562);Y=D(Y,X,W,V,C[P+5],o,4294588738);V=D(V,Y,X,W,C[P+8],m,2272392833);W=D(W,V,Y,X,C[P+11],l,1839030562);X=D(X,W,V,Y,C[P+14],j,4259657740);Y=D(Y,X,W,V,C[P+1],o,2763975236);V=D(V,Y,X,W,C[P+4],m,1272893353);W=D(W,V,Y,X,C[P+7],l,4139469664);X=D(X,W,V,Y,C[P+10],j,3200236656);Y=D(Y,X,W,V,C[P+13],o,681279174);V=D(V,Y,X,W,C[P+0],m,3936430074);W=D(W,V,Y,X,C[P+3],l,3572445317);X=D(X,W,V,Y,C[P+6],j,76029189);Y=D(Y,X,W,V,C[P+9],o,3654602809);V=D(V,Y,X,W,C[P+12],m,3873151461);W=D(W,V,Y,X,C[P+15],l,530742520);X=D(X,W,V,Y,C[P+2],j,3299628645);Y=t(Y,X,W,V,C[P+0],U,4096336452);V=t(V,Y,X,W,C[P+7],T,1126891415);W=t(W,V,Y,X,C[P+14],R,2878612391);X=t(X,W,V,Y,C[P+5],O,4237533241);Y=t(Y,X,W,V,C[P+12],U,1700485571);V=t(V,Y,X,W,C[P+3],T,2399980690);W=t(W,V,Y,X,C[P+10],R,4293915773);X=t(X,W,V,Y,C[P+1],O,2240044497);Y=t(Y,X,W,V,C[P+8],U,1873313359);V=t(V,Y,X,W,C[P+15],T,4264355552);W=t(W,V,Y,X,C[P+6],R,2734768916);X=t(X,W,V,Y,C[P+13],O,1309151649);Y=t(Y,X,W,V,C[P+4],U,4149444226);V=t(V,Y,X,W,C[P+11],T,3174756917);W=t(W,V,Y,X,C[P+2],R,718787259);X=t(X,W,V,Y,C[P+9],O,3951481745);Y=K(Y,h);X=K(X,E);W=K(W,v);V=K(V,g)}return(B(Y)+B(X)+B(W)+B(V)).toLowerCase()}
 function missing(){const f=S.flight,m=[];if(!f.reg)m.push('immatriculation');if(!f.pic)m.push('commandant de bord');
- f.legs.forEach((l,i)=>{const n='leg '+(i+1)+' : ';if(!/^[A-Z]{4}$/.test(l.dep))m.push(n+'départ');if(!/^[A-Z]{4}$/.test(l.dest))m.push(n+'destination');if(!l.fob)m.push(n+'FOB');if(!l.eobt)m.push(n+'EOBT');if(!l.route)m.push(n+'route');if(!/^\d{4}$/.test(hhmm(l.eet)))m.push(n+'temps estimé (HHMM)');if(num((l.fuel||{}).trip)==null)m.push(n+'trip fuel (minutes)')});
+ f.legs.forEach((l,i)=>{const n='leg '+(i+1)+' : ';if(!/^[A-Z]{4}$/.test(l.dep))m.push(n+'départ');if(!/^[A-Z]{4}$/.test(l.dest))m.push(n+'destination');if(!l.fob)m.push(n+'FOB');if(!l.eobt)m.push(n+'EOBT');if(!l.route)m.push(n+'route');if(!/^\d{4}$/.test(hhmm(l.eet)))m.push(n+'temps estimé (HHMM)');if(num((l.fuel||{}).trip)==null)m.push(n+'trip fuel (minutes)');if(num((l.mb||{}).front)==null)m.push(n+'masse sièges avant')});
  if(plane()&&!plane().colour)m.push('couleur de l\'avion');if(!S.settings.filedBy)m.push('« déposé par » (Réglages)');if(!S.settings.phone)m.push('téléphone (Réglages)');return m}
 
 /* ---------- vues ---------- */
@@ -176,10 +193,7 @@ V.init=()=>{const f=S.flight,a=plane();return `
  <div class="grid" style="margin-top:10px">${F('Couleur et marques de '+esc(f.reg),'aircraft.'+f.reg+'.colour',{req:1,ph:'White…'})}</div><p class="note">La couleur est mémorisée pour cet avion.</p>`:''}
 </div>
 <div class="card"><h2>Operator</h2><div class="grid w">${F('Safety bulletin','flight.bulletin',{ph:'Reviewed (BSV 39 - 40)'})}</div></div>
-<div class="card"><h2>MEL <small>items différés du tech log, un par ligne</small></h2>
- <textarea data-p="flight.mel" placeholder="1/ AP Trim Fail (09/12/2025)&#10;2/ …">${esc(f.mel)}</textarea>
- <p class="note">Saisie manuelle pour l'instant : le remplissage depuis le tech log et la MEL arrive à l'étape suivante.</p></div>
-${statusCard()}`};
+`};
 
 function statusCard(){const m=missing();return `<div class="card"><h2>État du dossier</h2>
  ${!have.folder||!have.fpl?`<div class="alert w">Modèles PDF de l'école à charger une fois dans <b>Réglages</b> : ${[!have.folder?'Flight Planning Folder v2.0':'',!have.fpl?'formulaire de plan de vol':''].filter(Boolean).join(' et ')}.</div>`:'<div class="alert g">Modèles PDF chargés sur cet appareil.</div>'}
@@ -221,6 +235,38 @@ function fuelHtml(l){const c=fuelCalc(l);if(!c)return '<div class="alert w">Sais
  ${row('A','Taxi','',fr(c.A))}${row('B','Trip',c.trip,fr(c.B))}${row('C','Contingency 5 %','',fr(c.C))}${row('D','Destination alternate',c.altMin,fr(c.D))}${row('E','Final reserve',45,fr(c.E))}${row('F','Additional',c.addMin||'',fr(c.F))}${row('G','Extra',c.extraMin||'',fr(c.G))}
  ${row('H','Minimum required',c.Hm,fr(c.H),1)}${row('J','Discretionary',c.Jm,fr(c.J))}${row('K','Actual block',c.Km,fr(c.K),1)}${row('L','Estimated burn off',c.Lm,fr(c.L),1)}${row('M','Estimated holding',c.Mm,fr(c.M))}</table>
  <p class="note">Block ${fr(c.Kkg)} kg · burn off ${fr(c.Lkg)} kg</p>${fuelAlerts(l).map(a=>`<div class="alert">${esc(a)}</div>`).join('')}`}
+const TASKS=[['relay','Relais'],['aw','Aeroweb : connexion'],['ex','Extranet école : connexion'],['sofia','SOFIA-Briefing : accès'],['wx','Météo : dossier de vol',1],['notam','NOTAM et SUP AIP',1],['tech','Tech log et items MEL',1],['vac','Cartes VAC',1]];
+let task={};
+V.data=()=>{const f=S.flight;return `
+<div class="card"><h2>Récupération des données <button class="btn sm" data-a="rundata">Relancer</button></h2>
+ ${TASKS.map(t=>{const st=task[t[0]]||{s:t[2]?'na':'idle'};return `<div class="task ${st.s}"><span class="ic">${{ok:'✓',ko:'!',run:'…',na:'–',idle:'·'}[st.s]}</span><span class="grow">${t[1]}<small>${esc(st.m||(t[2]?'pas encore disponible dans cette version':''))}</small></span></div>`}).join('')}
+ ${task.aw&&task.aw.s==='ok'||task.ex&&task.ex.s==='ok'?'<div class="row" style="margin-top:12px"><button class="btn sm" data-a="capture">Enregistrer les pages pour la mise au point</button></div><p class="note">Ce fichier contient les pages affichées après connexion (pas tes mots de passe). Envoie-le dans la conversation : il sert à écrire la récupération de la météo et du tech log.</p>':''}</div>
+<div class="card"><h2>MEL <small>items différés du tech log, un par ligne</small></h2>
+ <textarea data-p="flight.mel" placeholder="1/ AP Trim Fail (09/12/2025)&#10;2/ …">${esc(f.mel)}</textarea>
+ <p class="note">Saisie manuelle tant que la lecture du tech log n'est pas branchée.</p></div>`};
+V.mb=()=>{const f=S.flight,p='flight.legs.'+f.cur,a=plane();return `
+<div class="legtabs">${f.legs.map((x,i)=>`<button class="btn sm ${i===f.cur?'on':''}" data-leg="${i}">Leg ${i+1}${x.dep?' · '+esc(x.dep):''}${x.dest?' → '+esc(x.dest):''}</button>`).join('')}</div>
+<div class="card"><h2>Masse et centrage <small>${esc(f.reg||'')} · leg ${f.cur+1}</small></h2>
+ ${!a||a.mass==null?'<div class="alert w">Masse à vide et moment inconnus pour cet avion : renseigne-les dans Réglages.</div>':''}
+ <div class="grid">${F('Sièges avant (kg)',p+'.mb.front',{mode:'decimal',req:1})}${F('Sièges arrière (kg)',p+'.mb.rear',{mode:'decimal'})}${F('Bagages (kg)',p+'.mb.bag',{mode:'decimal'})}</div>
+ <div id="mbout" style="margin-top:14px"></div>
+ <p class="note">Carburant au décollage = block fuel de l'étape Fuel ; consommation = burn off. La page PDF de l'école pour la masse et centrage arrive à la prochaine version : pour l'instant le calcul s'affiche ici.</p></div>`};
+function mbHtml(l){const m=mbCalc(l);if(!m)return '<div class="alert w">Il faut le trip et le FOB (étape Fuel) et la masse des sièges avant.</div>';const P=S.settings.mb;
+ const X=v=>50+(v-2.35)/(2.62-2.35)*440,Y=v=>250-(v-850)/(1200-850)*220;
+ const pt=(cg,ms,c,t)=>`<line x1="50" y1="${Y(ms)}" x2="${X(cg)}" y2="${Y(ms)}" stroke="${c}" stroke-dasharray="5 3"/><line x1="${X(cg)}" y1="${Y(ms)}" x2="${X(cg)}" y2="250" stroke="${c}" stroke-dasharray="5 3"/><circle cx="${X(cg)}" cy="${Y(ms)}" r="4" fill="${c}"/><text x="${X(cg)+7}" y="${Y(ms)-5}" font-size="11" fill="${c}">${t}</text>`;
+ return `<table class="t"><tr><th></th><th style="text-align:right">Masse (kg)</th><th style="text-align:right">Bras (m)</th><th style="text-align:right">Moment (m.kg)</th></tr>
+ ${m.rows.map(r=>`<tr><td class="l">${r[0]}</td><td style="text-align:right">${fr(r[1])}</td><td style="text-align:right">${fr(r[2],r[0]==='Empty mass'?3:2)}</td><td style="text-align:right">${fr(r[3])}</td></tr>`).join('')}
+ <tr><td class="l">Take-off mass</td><td style="text-align:right;font-weight:700">${fr(m.tom)}</td><td style="text-align:right;font-weight:700">${fr(m.tocg,2)}</td><td style="text-align:right">${fr(m.tomo)}</td></tr>
+ <tr><td class="l">Fuel consumption</td><td style="text-align:right">${fr(m.burn)}</td><td style="text-align:right">${fr(P.armFuel,2)}</td><td style="text-align:right">${fr(m.burn*P.armFuel)}</td></tr>
+ <tr><td class="l">Landing mass</td><td style="text-align:right;font-weight:700">${fr(m.lm)}</td><td style="text-align:right;font-weight:700">${fr(m.lcg,2)}</td><td style="text-align:right">${fr(m.lmo)}</td></tr></table>
+ <svg viewBox="0 0 520 280" style="width:100%;max-width:560px;display:block;margin:10px auto"><rect x="50" y="30" width="440" height="220" fill="#fff" stroke="#98a2b3"/>
+ <polyline points="${[[P.fwdLow,850],[P.fwdLow,P.fwdBreak],[P.fwdHigh,P.maxMass],[P.aft,P.maxMass],[P.aft,850]].map(q=>X(q[0])+','+Y(q[1])).join(' ')}" fill="#eef3ff" stroke="#101828" stroke-width="2.5"/>
+ ${[850,P.fwdBreak,P.maxMass].map(v=>`<text x="44" y="${Y(v)+4}" font-size="11" text-anchor="end">${v}</text>`).join('')}${[P.fwdLow,P.fwdHigh,P.aft].map(v=>`<text x="${X(v)}" y="266" font-size="11" text-anchor="middle">${fr(v,3)}</text>`).join('')}
+ ${pt(m.tocg,m.tom,'#12805c','T/O')}${pt(m.lcg,m.lm,'#2f6bff','LDG')}</svg>
+ <div class="row"><span class="pill">Vr ${m.vr} KIAS</span><span class="pill">Vref ${m.vref} KIAS</span><span class="pill ${m.al.length?'no':'ok'}">${m.al.length?'hors limites':'dans l\'enveloppe'}</span></div>
+ ${m.al.map(a=>`<div class="alert">${esc(a)}</div>`).join('')}`}
+V.export=()=>`${statusCard()}<div class="card"><h2>Dossier PDF</h2><p class="note" style="margin:0 0 12px">Le PDF reprend les pages de l'école : Cover et plan de vol par leg, Documents, feuille fuel, Safety, décision. Les pages météo, NOTAM, route details, masse et centrage et performances sortent encore vierges.</p>
+ <div class="row"><button class="btn" data-a="download">Télécharger le PDF</button><button class="btn gold" data-a="share">Partager / GoodNotes</button></div></div>`;
 V.docs=()=>{const f=S.flight;return `
 <div class="card"><h2>Aircraft documents <button class="btn sm" data-a="alldocs">Tout cocher</button></h2>
  ${AC_DOCS.map((d,i)=>`<label class="check"><input type="checkbox" data-p="flight.acdocs.${i}" ${f.acdocs[i]?'checked':''}><span class="grow">${d}</span></label>`).join('')}</div>
@@ -238,9 +284,9 @@ V.safety=()=>{const f=S.flight;return `
  <label class="f">Menaces spécifiques et mitigations<textarea data-p="flight.decisionTxt" placeholder="Threats & mitigations…">${esc(f.decisionTxt)}</textarea></label>
  <div style="margin-top:10px">${FOURR.map((r,i)=>`<label class="check"><input type="checkbox" data-p="flight.r4.${i}" ${f.r4[i]?'checked':''}><span class="grow" style="font-style:italic;color:#e53935;font-size:18px">${r}</span></label>`).join('')}</div>
  <div class="row" style="margin-top:12px"><b>Décision</b><span class="seg"><button class="y ${f.decision==='GO'?'on':''}" data-yn="flight.decision" data-v="GO">GO</button><button class="n ${f.decision==='NO GO'?'on':''}" data-yn="flight.decision" data-v="NO GO">NO GO</button></span></div>
-</div>${statusCard()}`};
+</div>`};
 
-V.set=()=>`
+V.set=()=>`<div class="row" style="margin-bottom:12px"><button class="btn sm" data-a="back">← Retour au dossier</button></div>
 <div class="card"><h2>Modèles PDF de l'école <small>stockés sur cet appareil uniquement</small></h2>
  <div class="check"><span class="grow">Flight Planning Folder v2.0 <small>(17 pages)</small></span><span class="pill ${have.folder?'ok':'no'}">${have.folder?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_folder">Choisir</button></div>
  <div class="check"><span class="grow">Formulaire de plan de vol <small>(ICAO FPL, cerfa 14806)</small></span><span class="pill ${have.fpl?'ok':'no'}">${have.fpl?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_fpl">Choisir</button></div>
@@ -256,16 +302,20 @@ V.set=()=>`
  <div class="grid w" style="margin-top:12px">${F('Aeroweb — identifiant','conn.awUser')}${F('Aeroweb — mot de passe','conn.awPass',{type:'password'})}${F('Extranet école — identifiant','conn.exUser')}${F('Extranet école — mot de passe','conn.exPass',{type:'password'})}</div>
  <div class="row" style="margin-top:12px"><button class="btn sm pri" data-a="testconn">Tester le relais</button></div><div id="connout"></div>
  <p class="note">Le relais est un petit serveur à toi (voir le guide fourni). Cette version vérifie que le relais atteint les trois sites ; la récupération automatique des données s'y branchera ensuite. SOFIA-Briefing ne demande pas d'identifiant.</p></div>
-<div class="card"><h2>Flotte</h2><table class="t"><tr><th>Immat.</th><th>Type OACI</th><th>10a</th><th>10b</th><th>GNSS</th><th>PBN</th></tr>
- ${Object.keys(S.aircraft).sort().map(r=>`<tr><td class="l">${r}</td>${['icao','eq10a','eq10b','gnss','pbn'].map(k=>`<td><input class="up" data-p="aircraft.${r}.${k}" value="${esc(S.aircraft[r][k])}"></td>`).join('')}</tr>`).join('')}</table>
+<div class="card"><h2>Flotte</h2><table class="t"><tr><th>Immat.</th><th>Type OACI</th><th>10a</th><th>10b</th><th>GNSS</th><th>PBN</th><th>Masse à vide</th><th>Moment</th></tr>
+ ${Object.keys(S.aircraft).sort().map(r=>`<tr><td class="l">${r}</td>${['icao','eq10a','eq10b','gnss','pbn','mass','moment'].map(k=>`<td><input class="up" data-p="aircraft.${r}.${k}" value="${esc(S.aircraft[r][k]==null?'':S.aircraft[r][k])}"></td>`).join('')}</tr>`).join('')}</table>
  <div class="row" style="margin-top:10px"><input id="newreg" class="up" style="max-width:160px;margin:0" placeholder="F-XXXX"><button class="btn sm" data-a="addac">Ajouter un avion</button></div></div>
 <div class="card"><h2>Sauvegarde</h2><div class="row"><button class="btn sm" data-a="backup">Exporter mes données</button><button class="btn sm" data-a="restore">Restaurer</button></div></div>`;
 
-function render(){const y=scrollY;const m=missing();
- $('#nav').innerHTML=TABS.map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}${t[0]==='set'&&(!have.folder||!have.fpl)?'<span class="dot todo"></span>':''}</button>`).join('');
- $('#main').innerHTML=V[tab]();live();scrollTo(0,y)}
+const stepDone={init:()=>S.flight.reg&&S.flight.pic&&S.flight.dof,legs:()=>S.flight.legs.every(l=>/^[A-Z]{4}$/.test(l.dep)&&/^[A-Z]{4}$/.test(l.dest)&&l.eobt&&l.route&&/^\d{4}$/.test(hhmm(l.eet))),data:()=>task.relay&&task.relay.s==='ok',fuel:()=>S.flight.legs.every(l=>{const c=fuelCalc(l);return c&&c.K!=null&&!fuelAlerts(l).length}),mb:()=>S.flight.legs.every(l=>{const m=mbCalc(l);return m&&!m.al.length}),docs:()=>IMSAFE.every((x,i)=>S.flight.imsafe[i]==='N'),safety:()=>!!S.flight.decision,export:()=>false};
+function render(){const y=scrollY,i=STEPS.findIndex(t=>t[0]===tab);
+ $('#nav').innerHTML=tab==='set'?'<button class="on">Réglages</button>':STEPS.map((t,k)=>`<button data-tab="${t[0]}" class="${tab===t[0]?'on':''} ${stepDone[t[0]]()?'done':''}"><span class="n">${stepDone[t[0]]()&&tab!==t[0]?'✓':k+1}</span>${t[1]}</button>`).join('');
+ $('#main').innerHTML=V[tab]();
+ $('#bar').innerHTML=tab==='set'?'<button class="btn pri" data-a="back">Retour au dossier</button>':`<button class="btn" data-a="prev" ${i<=0?'disabled style="opacity:.4"':''}>← Précédent</button>${i<STEPS.length-1?`<button class="btn pri" data-a="next">Suivant : ${STEPS[i+1][1]} →</button>`:'<button class="btn gold" data-a="share">Partager / GoodNotes</button>'}`;
+ live();scrollTo(0,y);const on=document.querySelector('#nav button.on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'})}
+function go(t){prevTab=tab==='set'?prevTab:tab;tab=t;render();scrollTo(0,0);if(t==='data'&&!task.relay)runData()}
 function live(){const f=S.flight;$('#sub').textContent=[f.reg,f.dof?f.dof.split('-').reverse().join('/'):'',f.legs.map(l=>(l.dep||'????')+'→'+(l.dest||'????')).join(' · ')].filter(Boolean).join('  ·  ');
- const e=$('#fplmsg');if(e)e.textContent=fplMsg(cur());const fo=$('#fuelout');if(fo)fo.innerHTML=fuelHtml(cur())}
+ const e=$('#fplmsg');if(e)e.textContent=fplMsg(cur());const fo=$('#fuelout');if(fo)fo.innerHTML=fuelHtml(cur());const mo=$('#mbout');if(mo)mo.innerHTML=mbHtml(cur())}
 
 /* ---------- événements ---------- */
 document.addEventListener('input',e=>{const el=e.target;
@@ -275,20 +325,25 @@ document.addEventListener('change',e=>{const el=e.target;if(el.dataset.p&&el.dat
  if(el.dataset.p==='flight.pic'){const v=el.value.trim();if(v&&!S.pics.includes(v)){S.pics.unshift(v);S.pics=S.pics.slice(0,12);save()}}
  if(el.dataset.r||el.type==='checkbox')render()});
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const f=S.flight;
- if(b.dataset.tab){tab=b.dataset.tab;render();scrollTo(0,0);return}
+ if(b.dataset.tab){go(b.dataset.tab);return}
  if(b.dataset.leg){f.cur=+b.dataset.leg;save();render();return}
  if(b.dataset.yn){set(b.dataset.yn,get(b.dataset.yn)===b.dataset.v?'':b.dataset.v);save();render();return}
  const a=b.dataset.a;if(!a)return;
  if(a==='addleg'){f.legs.push(newLeg());f.cur=f.legs.length-1}
  else if(a==='retleg'){const l=cur(),n=newLeg();n.dep=l.dest;n.dest=l.dep;n.speed=l.speed;n.level=l.level;n.eet=l.eet;n.route=(l.route||'').trim().split(/\s+/).reverse().join(' ');f.legs.push(n);f.cur=f.legs.length-1}
  else if(a==='delleg'){f.legs.splice(f.cur,1);f.cur=0}
- else if(a==='newflight'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer ?';setTimeout(()=>{b.textContent='Nouveau vol';delete b.dataset.sure},3000);return}S.flight=newFlight();tab='init'}
+ else if(a==='newflight'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer ?';setTimeout(()=>{b.textContent='Nouveau vol';delete b.dataset.sure},3000);return}S.flight=newFlight();tab='init';task={}}
  else if(a==='alldocs'){AC_DOCS.forEach((d,i)=>f.acdocs[i]=true)}
  else if(a==='allno'){IMSAFE.forEach((d,i)=>f.imsafe[i]='N')}
  else if(a==='pick_folder'){$('#f_folder').click();return}
  else if(a==='pick_fpl'){$('#f_fpl').click();return}
  else if(a==='pick_fuel'){$('#f_fuel').click();return}
  else if(a==='testconn'){testConn();return}
+ else if(a==='settings'){go('set');return}
+ else if(a==='back'){go(prevTab||'init');return}
+ else if(a==='next'||a==='prev'){const i=STEPS.findIndex(t=>t[0]===tab)+(a==='next'?1:-1);if(STEPS[i])go(STEPS[i][0]);return}
+ else if(a==='rundata'){runData();return}
+ else if(a==='capture'){capturePages();return}
  else if(a==='addac'){const r=($('#newreg').value||'').toUpperCase().trim();if(/^[A-Z]-?[A-Z0-9]{3,5}$/.test(r)&&!S.aircraft[r])S.aircraft[r]=ac('','DA40','','','ABAS','');else{toast('Immatriculation invalide ou déjà présente');return}}
  else if(a==='backup'){dl(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),'flight-folder-donnees.json');return}
  else if(a==='restore'){$('#f_backup').click();return}
@@ -314,6 +369,27 @@ async function relay(url,o={}){const c=S.conn;if(!c.relay||!c.key)throw new Erro
  const status=+(r.headers.get('X-Relay-Status')||r.status),loc=r.headers.get('X-Relay-Location');
  if(loc&&status>=300&&status<400&&(o.hops||0)<6)return relay(loc,{hops:(o.hops||0)+1,referer:url});
  return{status,url,type:r.headers.get('Content-Type')||'',text:()=>r.text(),bytes:()=>r.arrayBuffer(),error:r.status===401||r.status===403?await r.clone().json().catch(()=>null):null}}
+const AW='https://aviation.meteo.fr/',EX='https://extranet.cannes-aviation.com/';
+const enc=o=>Object.entries(o).map(([k,v])=>encodeURIComponent(k)+'='+encodeURIComponent(v)).join('&');
+let captured={};
+async function runData(){task={};const c=S.conn,set=(k,s2,m)=>{task[k]={s:s2,m};if(tab==='data')render()};
+ set('relay','run','vérification…');
+ if(!c.relay||!c.key){set('relay','ko','adresse ou clé du relais manquante (Réglages > Connexions)');return}
+ try{const r=await fetch(c.relay.replace(/\/+$/,'')+'/',{headers:{'X-Relay-Key':c.key}});if(!r.ok)throw new Error(r.status===401?'clé refusée':'réponse '+r.status);set('relay','ok','en ligne')}
+ catch(x){set('relay','ko',x.message==='Failed to fetch'?'relais injoignable : vérifie l\'adresse':x.message);return}
+ // Aeroweb : même échange que la page de connexion du site (identifiant + empreinte md5 du mot de passe)
+ if(!c.awUser||!c.awPass)set('aw','ko','identifiant ou mot de passe manquant (Réglages)');else{set('aw','run','connexion…');
+  try{delete jars['aviation.meteo.fr'];await relay(AW+'login.php');const r=await relay(AW+'ajax/login_valid.php',{body:'login='+escape(c.awUser)+'&password='+md5(c.awPass),referer:AW+'login.php'});const t=(await r.text()).trim();
+   if(t==='ok'){const h=await relay(AW+'accueil.php',{referer:AW+'login.php'});captured.aeroweb_accueil=await h.text();set('aw','ok','connecté')}else set('aw','ko','refusé par le site : '+t.replace(/<[^>]+>/g,'').slice(0,90))}
+  catch(x){set('aw','ko',x.message)}}
+ // Extranet : formulaire de la page d'accueil
+ if(!c.exUser||!c.exPass)set('ex','ko','identifiant ou mot de passe manquant (Réglages)');else{set('ex','run','connexion…');
+  try{delete jars['extranet.cannes-aviation.com'];await relay(EX);const r=await relay(EX+'index.php',{body:enc({SpecOps:'Login',login:c.exUser,pass:c.exPass,Section:'Go!'}),referer:EX});const t=await r.text();
+   if(/login_box|pas identifi/i.test(t))set('ex','ko','identifiant ou mot de passe refusé');else{captured.extranet_accueil=t;set('ex','ok','connecté')}}
+  catch(x){set('ex','ko',x.message)}}
+ set('sofia','run','vérification…');
+ try{const r=await relay('https://sofia-briefing.aviation-civile.gouv.fr/sofia/pages/homepage.html');set('sofia',r.status===200?'ok':'ko',r.status===200?'site accessible, sans identifiant':'réponse '+r.status)}catch(x){set('sofia','ko',x.message)}}
+function capturePages(){const clean={};Object.keys(captured).forEach(k=>clean[k]=captured[k]);dl(new Blob([JSON.stringify({date:new Date().toISOString(),pages:clean},null,1)],{type:'application/json'}),'flight-folder-pages.json')}
 async function testConn(){const out=$('#connout');out.innerHTML='<p class="note">Test en cours…</p>';
  const sites=[['Aeroweb','https://aviation.meteo.fr/login.php'],['SOFIA-Briefing','https://sofia-briefing.aviation-civile.gouv.fr/'],['Extranet école','https://extranet.cannes-aviation.com/']];let html='';
  for(const[n,u]of sites){try{const r=await relay(u);html+=`<div class="alert ${r.status===200?'g':'w'}">${n} : ${r.error?esc(r.error.error):'réponse '+r.status}</div>`}catch(x){html+=`<div class="alert">${n} : ${esc(x.message==='Failed to fetch'?'relais injoignable (adresse incorrecte ?)':x.message)}</div>`}}
@@ -409,9 +485,9 @@ async function exportPdf(mode){try{const bytes=await buildPdf();window.__lastPdf
    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:pdfName()})}catch(x){}return}
    toast('Partage indisponible sur ce navigateur : téléchargement du PDF')}
   dl(blob,pdfName());const m=missing();if(m.length)toast('PDF créé. Il manque encore : '+m.slice(0,3).join(', ')+(m.length>3?'…':''))}
- catch(x){if(x.message==='modeles'){tab='set';render();toast('Charge d\'abord les deux modèles PDF de l\'école')}else{console.error(x);toast('Erreur pendant la création du PDF : '+x.message)}}}
+ catch(x){if(x.message==='modeles'){go('set');toast('Charge d\'abord les deux modèles PDF de l\'école')}else{console.error(x);toast('Erreur pendant la création du PDF : '+x.message)}}}
 
-refreshHave().then(render);render();
+refreshHave().then(render);render();window.md5=md5;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
