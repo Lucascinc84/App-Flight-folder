@@ -242,9 +242,10 @@ V.data=()=>{const f=S.flight;return `
 <div class="card"><h2>Récupération des données <button class="btn sm" data-a="rundata">Relancer</button></h2>
  ${TASKS.map(t=>{const st=task[t[0]]||{s:t[2]?'na':'idle'};return `<div class="task ${st.s}"><span class="ic">${{ok:'✓',ko:'!',run:'…',na:'–',idle:'·'}[st.s]}</span><span class="grow">${t[1]}<small>${esc(st.m||(t[2]?'pas encore disponible dans cette version':''))}</small></span></div>`}).join('')}
  ${task.aw&&task.aw.s==='ok'||task.ex&&task.ex.s==='ok'?'<div class="row" style="margin-top:12px"><button class="btn sm" data-a="capture">Enregistrer les pages pour la mise au point</button></div><p class="note">Ce fichier contient des pages des sites après connexion (pas tes mots de passe). Envoie-le dans la conversation : il sert à écrire la suite de la récupération.</p>':''}</div>
-${awLists?`<div class="card"><h2>Dossier de vol Aeroweb <small>un par leg</small></h2>
- ${awLists.length?f.legs.map((l,i)=>`<label class="f" style="margin-bottom:10px">Leg ${i+1} · ${esc(l.dep)} → ${esc(l.dest)}<select data-doss="${i}"><option value="">— aucun —</option>${awLists.map(d=>`<option value="${esc(d.origine+'|'+d.id)}" ${l.dossier&&l.dossier.id===d.id&&l.dossier.origine===d.origine?'selected':''}>${esc(d.name)} (${d.origine==='favoris'?'favori':'récent'})</option>`).join('')}</select><small style="font-weight:400">${l.dossier&&l.dossier.pages?l.dossier.pages+' pages téléchargées, ajoutées au PDF avant la page Weather':''}</small></label>`).join(''):'<div class="alert w">Aucun dossier favori ou récent trouvé sur ton compte Aeroweb. Crée le dossier du vol sur Aeroweb (Dossier personnalisé) et ajoute-le aux favoris, puis relance.</div>'}
- <p class="note">L'app reprend un dossier que tu as déjà préparé sur Aeroweb. La création automatique du dossier à partir des terrains du vol viendra ensuite.</p></div>`:''}
+${awLists?`<div class="card"><h2>Dossier de vol Aeroweb <small>un seul pour tout le vol, sur le leg aller</small></h2>
+ <label class="f">Source du dossier<select data-doss="1"><option value="auto" ${!f.dossier||f.dossier.origine==='auto'?'selected':''}>Créer automatiquement : ${esc(f.legs[0].dep)} → ${esc(f.legs[0].dest)}</option><option value="">Aucun dossier</option>${awLists.map(d=>`<option value="${esc(d.origine+'|'+d.id)}" ${f.dossier&&f.dossier.id===d.id&&f.dossier.origine===d.origine?'selected':''}>${esc(d.name)} (${d.origine==='favoris'?'favori':'récent'})</option>`).join('')}</select></label>
+ <label class="check" style="border:0"><input type="checkbox" data-p="flight.dossAlt" ${f.dossAlt!==false?'checked':''}><span class="grow">Ajouter les dégagements comme étapes du dossier</span></label>
+ <p class="note">${f.dossier&&f.dossier.pages?f.dossier.pages+' pages téléchargées, placées dans le PDF avant la page Weather.':'Aucun dossier téléchargé pour l\'instant.'} Niveau de vol, domaine et options : ceux de tes préférences Aeroweb.</p></div>`:''}
 ${Object.keys(f.wx||{}).length?`<div class="card"><h2>METAR et TAF <small>${esc(f.wxTime||'')}</small></h2>${[...new Set(f.legs.flatMap(l=>ROLES.map(r=>l[r[0]]).filter(Boolean)))].map(c=>{const w=f.wx[c];return `<div class="check"><span style="width:60px;font-weight:700">${esc(c)}</span><span class="grow fplmsg" style="border:0;background:none;padding:0">${w&&(w.metar||w.taf)?esc([w.metar,w.taf].filter(Boolean).join('\n')).replace(/\n/g,'<br>'):'<span class="pill no">pas de METAR ni de TAF</span>'}</span></div>`}).join('')}</div>`:''}
 <div class="card"><h2>MEL <small>items différés du tech log, un par ligne</small></h2>
  <textarea data-p="flight.mel" placeholder="1/ AP Trim Fail (09/12/2025)&#10;2/ …">${esc(f.mel)}</textarea>
@@ -326,7 +327,7 @@ function live(){const f=S.flight;$('#sub').textContent=[f.reg,f.dof?f.dof.split(
 document.addEventListener('input',e=>{const el=e.target;
  if(el.dataset.cat!==undefined&&el.dataset.cat){S.cats[el.dataset.cat]=el.value.toUpperCase();save();return}
  const p=el.dataset.p;if(!p)return;let v=el.type==='checkbox'?el.checked:el.value;if(el.classList.contains('up'))v=v.toUpperCase();set(p,v);save();live()});
-document.addEventListener('change',e=>{const el=e.target;if(el.dataset.doss!==undefined){const i=+el.dataset.doss,v=el.value;if(!v){delete S.flight.legs[i].dossier;save();render();return}const[o,id]=v.split('|'),d=awLists.find(x=>x.id===id&&x.origine===o);S.flight.legs[i].dossier={id,origine:o,name:d?d.name:''};save();getDossier(i);return}
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset.doss!==undefined){const v=el.value,f=S.flight;if(v==='auto'){f.dossier={origine:'auto'};save();runData();return}if(!v){f.dossier={origine:'none'};save();render();return}const[o,id]=v.split('|'),d=awLists.find(x=>x.id===id&&x.origine===o);f.dossier={id,origine:o,name:d?d.name:''};save();getDossier().then(()=>toast(f.dossier.pages?'Dossier météo : '+f.dossier.pages+' pages':'Le site n\'a pas renvoyé de PDF'));return}
  if(el.dataset.p&&el.dataset.p.startsWith('settings.fuel.')){const v=num(el.value);set(el.dataset.p,v==null?FUEL0[el.dataset.p.split('.')[2]]:v);save();render();return}
  if(el.dataset.p==='flight.pic'){const v=el.value.trim();if(v&&!S.pics.includes(v)){S.pics.unshift(v);S.pics=S.pics.slice(0,12);save()}}
  if(el.dataset.r||el.type==='checkbox')render()});
@@ -338,7 +339,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(a==='addleg'){f.legs.push(newLeg());f.cur=f.legs.length-1}
  else if(a==='retleg'){const l=cur(),n=newLeg();n.dep=l.dest;n.dest=l.dep;n.speed=l.speed;n.level=l.level;n.eet=l.eet;n.route=(l.route||'').trim().split(/\s+/).reverse().join(' ');f.legs.push(n);f.cur=f.legs.length-1}
  else if(a==='delleg'){f.legs.splice(f.cur,1);f.cur=0}
- else if(a==='newflight'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer ?';setTimeout(()=>{b.textContent='Nouveau vol';delete b.dataset.sure},3000);return}S.flight=newFlight();tab='init';task={}}
+ else if(a==='newflight'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer ?';setTimeout(()=>{b.textContent='Nouveau vol';delete b.dataset.sure},3000);return}S.flight=newFlight();tab='init';task={};awLists=null}
  else if(a==='alldocs'){AC_DOCS.forEach((d,i)=>f.acdocs[i]=true)}
  else if(a==='allno'){IMSAFE.forEach((d,i)=>f.imsafe[i]='N')}
  else if(a==='pick_folder'){$('#f_folder').click();return}
@@ -409,14 +410,25 @@ async function fetchWx(set){const f=S.flight,codes=[...new Set(f.legs.flatMap(l=
  set('doss','run','lecture des dossiers…');
  try{awLists=[];for(const o of ['favoris','recents']){const r=await relay(AW+o+'_get.php?id_user='+awUser+'&time='+Date.now(),{referer:AW+'accueil.php'});const x=await r.text();captured['aeroweb_'+o]=x;
    const doc=new DOMParser().parseFromString(x,'text/xml');[...doc.getElementsByTagName(o)].forEach(e=>{const id=e.getAttribute('id');if(id)awLists.push({id,origine:o,name:(e.textContent||'').trim()||('dossier '+id)})})}
-  set('doss',awLists.length?'ok':'ko',awLists.length?awLists.length+' dossier(s) trouvé(s) : choisis-en un par leg ci-dessous':'aucun dossier favori ou récent');
-  for(let i=0;i<f.legs.length;i++)if(f.legs[i].dossier)await getDossier(i)}
+  if(!f.dossier)f.dossier={origine:'auto'};
+  if(f.dossier.origine==='auto'){set('doss','run','création du dossier sur Aeroweb…');const l=f.legs[0];
+   if(!/^[A-Z]{4}$/.test(l.dep)||!/^[A-Z]{4}$/.test(l.dest))throw new Error('départ ou destination manquant');
+   // mêmes paramètres que le bouton « Imprimer » du dossier personnalisé, avec les réglages par défaut du compte
+   const pg=await(await relay(AW+'dossier_personnalise.php',{referer:AW+'accueil.php'})).text();captured.aeroweb_dossier_perso=pg;
+   const sp=k=>((pg.match(new RegExp('id=["\']span_'+k+'_trajet["\'][^>]*>([^<]*)<'))||[])[1]||'').trim();
+   const et=f.dossAlt!==false?[l.alt1,l.alt2].filter(c=>/^[A-Z]{4}$/.test(c||'')).join(' '):'';
+   const q='depart='+l.dep+'&arrivee='+l.dest+'&etapes='+encodeURIComponent(et)+'&fly_level='+encodeURIComponent(sp('fly_level'))+'&domaine='+encodeURIComponent(sp('domaine'))+'&tcatcag='+encodeURIComponent(sp('tcatcag'))+'&vaavag='+encodeURIComponent(sp('vaavag'));
+   const id=(await(await relay(AW+'recents_add.php?'+q,{referer:AW+'accueil.php'})).text()).trim();
+   if(!/^\d+$/.test(id)){captured.aeroweb_recents_add=id.slice(0,3000);throw new Error('Aeroweb a refusé la création : '+id.replace(/<[^>]+>/g,'').slice(0,120))}
+   f.dossier={origine:'auto',id,name:l.dep+'-'+l.dest};save()}
+  if(f.dossier.id){set('doss','run','téléchargement du PDF…');await getDossier();set('doss',f.dossier.pages?'ok':'ko',f.dossier.pages?f.dossier.pages+' pages ('+(f.dossier.name||'dossier')+')':'le site n\'a pas renvoyé de PDF')}
+  else set('doss','ok','aucun dossier demandé')}
  catch(x){set('doss','ko',x.message)}}
-async function getDossier(i){const l=S.flight.legs[i],d=l.dossier;if(!d)return;
- try{const r=await relay(AW+'dossier_personnalise_show_pdf.php?id='+encodeURIComponent(d.id)+'&origine='+d.origine,{referer:AW+'accueil.php'});const b=await r.bytes(),u=new Uint8Array(b);
-  if(String.fromCharCode(u[0],u[1],u[2],u[3])==='%PDF'){const doc=await PDFLib.PDFDocument.load(b,{ignoreEncryption:true});d.pages=doc.getPageCount();await fput('wxpdf_'+i,b);save();toast('Dossier météo du leg '+(i+1)+' : '+d.pages+' pages')}
-  else{d.pages=0;captured['aeroweb_dossier_reponse']=new TextDecoder().decode(u.slice(0,6000));save();toast('Le site n\'a pas renvoyé un PDF : utilise « Enregistrer les pages » et envoie le fichier')}}
- catch(x){toast('Dossier météo : '+x.message)}
+async function getDossier(){const d=S.flight.dossier;if(!d||!d.id)return;
+ try{const o=d.origine==='auto'?'recents':d.origine,r=await relay(AW+'dossier_personnalise_show_pdf.php?'+(d.origine==='auto'?'id_recent_ordre=1&':'')+'id='+encodeURIComponent(d.id)+'&origine='+o,{referer:AW+'accueil.php'});const b=await r.bytes(),u=new Uint8Array(b);
+  if(String.fromCharCode(u[0],u[1],u[2],u[3])==='%PDF'){const doc=await PDFLib.PDFDocument.load(b,{ignoreEncryption:true});d.pages=doc.getPageCount();await fput('wxpdf',b);save()}
+  else{d.pages=0;captured.aeroweb_dossier_reponse=new TextDecoder().decode(u.slice(0,6000));save()}}
+ catch(x){d.pages=0;toast('Dossier météo : '+x.message)}
  if(tab==='data')render()}
 async function captureMore(){const list=[['aeroweb_js_dossier',AW+'js/dossier_personnalise.js'],['aeroweb_dossier_perso',AW+'dossier_personnalise.php'],['aeroweb_pre_etablis',AW+'dossiers_pre-etablis.php'],['extranet_eSchedule',EX+'index.php?setAppli=eSchedule'],['extranet_Intranet',EX+'index.php?setAppli=Intranet'],['sofia_home','https://sofia-briefing.aviation-civile.gouv.fr/sofia/pages/homepage.html'],['sofia_cgu','https://sofia-briefing.aviation-civile.gouv.fr/sofia/pages/cgu.html']];
  for(const[k,u]of list){try{const r=await relay(u);captured[k]=(await r.text()).slice(0,400000)}catch(x){captured[k]='ERREUR '+x.message}}}
@@ -503,7 +515,7 @@ async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
  for(const l of f.legs)drawCover(await add(tpl,0),l);          // une Cover par leg
  drawDocs(await add(tpl,1));
  const fu=await fget('fuel'),fuDoc=fu?await PDFDocument.load(fu,{ignoreEncryption:true}):null;
- for(let i=0;i<f.legs.length;i++){const d=f.legs[i].dossier,b=d&&d.pages?await fget('wxpdf_'+i):null;if(b){const wd=await PDFDocument.load(b,{ignoreEncryption:true});(await out.copyPages(wd,wd.getPageIndices())).forEach(pg=>out.addPage(pg))}}   // dossier météo Aeroweb
+ {const d=f.dossier,b=d&&d.pages?await fget('wxpdf'):null;if(b){const wd=await PDFDocument.load(b,{ignoreEncryption:true});(await out.copyPages(wd,wd.getPageIndices())).forEach(pg=>out.addPage(pg))}}   // dossier météo Aeroweb
  for(const l of f.legs)drawWeather(await add(tpl,2),l);         // une page Weather par leg
  for(let i=3;i<=9;i++)await add(tpl,i);                         // NOTAM … Route details : étapes suivantes
  if(fuDoc){let n=1;for(const l of f.legs)drawFuel(await add(fuDoc,0),l,n++)}   // une feuille fuel par leg, avant la page FUEL PLANNING
