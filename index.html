@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight Folder</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1b3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f3f5fa;--card:#fff;--ink:#101828;--mut:#667085;--line:#e3e7ef;--navy:#0f1b3d;--acc:#2f6bff;--ok:#12805c;--bad:#c62828;--warn:#b54708;--r:14px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:10;padding:10px 16px 0}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
+.top .sub{font-size:13px;opacity:.75;flex:1}
+nav{display:flex;gap:2px;overflow-x:auto;margin-top:10px}
+nav button{background:none;border:0;color:#b9c3e0;font:inherit;font-size:15px;padding:10px 14px;border-bottom:3px solid transparent;white-space:nowrap;cursor:pointer}
+nav button.on{color:#fff;border-color:#ffd54a;font-weight:600}
+nav .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;background:#5b678f;vertical-align:middle}
+nav .dot.ok{background:#3ddc97}nav .dot.todo{background:#ffb020}
+main{max-width:900px;margin:0 auto;padding:16px 14px 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.card h2 small{font-weight:400;color:var(--mut);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.grid.w{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+label.f{display:block;font-size:12.5px;color:var(--mut);font-weight:600}
+label.f span.req{color:var(--bad)}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px 11px;min-height:44px}
+textarea{min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px rgba(47,107,255,.15)}
+input.up{text-transform:uppercase}
+.btn{font:inherit;font-weight:600;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.gold{background:#ffd54a;border-color:#e6bb2e;color:#111}
+.btn.sm{min-height:36px;padding:6px 10px;font-size:14px}
+.btn.danger{color:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.legtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.legtabs .btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+table.t{width:100%;border-collapse:collapse}
+table.t th{font-size:12px;color:var(--mut);text-align:left;padding:4px 6px;font-weight:600}
+table.t td{padding:4px 6px;vertical-align:middle}
+table.t td.l{font-weight:600;font-size:14px;white-space:nowrap}
+table.t input{margin:0;min-height:40px;padding:8px}
+.check{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.check:last-child{border:0}
+.check input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;flex:none}
+.check .grow{flex:1}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-weight:700;border:0;background:#fff;padding:8px 16px;min-height:40px;cursor:pointer;color:var(--mut)}
+.seg button.y.on{background:#12805c;color:#fff}.seg button.n.on{background:#c62828;color:#fff}
+.seg button.neutral.on{background:var(--navy);color:#fff}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.alert{border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;background:#fdecea;color:#7a1414;border:1px solid #f4c7c3}
+.alert.w{background:#fff4e0;color:#7a4100;border-color:#f6d9a8}
+.alert.g{background:#e7f6ef;color:#0b5e43;border-color:#b9e3d0}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;background:#eef2ff;color:#2a45a8}
+.pill.ok{background:#e7f6ef;color:#0b5e43}.pill.no{background:#fdecea;color:#7a1414}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;justify-content:center;z-index:9}
+.bar .btn{flex:1;max-width:280px}
+.fplmsg{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#f6f7fb;border:1px solid var(--line);border-radius:10px;padding:10px;word-break:break-word}
+.hide,[hidden]{display:none!important}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#101828;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90%}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Flight Folder</h1><div class="sub" id="sub"></div>
+    <button class="btn sm" data-a="newflight">Nouveau vol</button></div>
+  <nav id="nav"></nav>
+</header>
+<main id="main"></main>
+<div class="bar">
+  <button class="btn" data-a="download">Télécharger le PDF</button>
+  <button class="btn gold" data-a="share">Partager / GoodNotes</button>
+</div>
+<div id="toast"></div>
+<input type="file" id="f_folder" accept="application/pdf" hidden>
+<input type="file" id="f_fpl" accept="application/pdf" hidden>
+<input type="file" id="f_backup" accept="application/json" hidden>
+<script src="pdf-lib.min.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   Flight Folder — étape 1 : Init, Cover, Documents, Safety, Decision,
+   plan de vol OACI, export PDF sur les pages originales de l'école.
+   Les modèles PDF de l'école ne sont pas dans le dépôt : ils sont chargés
+   une fois dans Réglages et conservés sur l'appareil (IndexedDB).
+   Aucune donnée ne quitte l'appareil.
+   ===================================================================== */
+const KEY='ff-v2';
+const TABS=[['init','1 · Init'],['legs','2 · Legs & plan de vol'],['docs','3 · Documents & PRM'],['safety','4 · Safety & Décision'],['set','Réglages']];
+const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
+const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
+const PILOT_DOCS=['Licence','Medical certificate','Id card / passport / Visa / Vaccine','Documentation'];
+const IMSAFE=['Illness : do I have any symptom ?','Medication : prescription or over-the-counter drugs ?','Stress : psychological pressure, financial, health or family worries ?','Alcohol : drinking within 8 hours ?','Fatigue : tired and not adequately rested ?','Emotion : emotionally upset ?'];
+const SAFETY=[['FIRST-AID KIT','Y'],['SUPPLEMENTAL OXYGEN','N'],['HAND FIRE EXTINGUISHERS','Y'],['LIFE-JACKET','Y'],['LIFE-RAFT','N'],['PAX INSTRUCTIONS','N'],['YELLOW SAFETY VEST','Y']];
+const FOURR=['Reglementary','Rentable','Realisable','Reasonable'];
+// Tableau « équipements avions » de l'école (codes 10a / 10b, renforcement GNSS, PBN)
+function ac(model,icao,a,b,gnss,pbn){return{model,icao,eq10a:a,eq10b:b,gnss,pbn,colour:''}}
+const FLEET={
+ 'F-HEAR':ac('DA-40 GNS','DA40','SGY','B1','ABAS',''),'F-GUVN':ac('DA-40 GNS','DA40','SGY','B1','ABAS',''),'F-GUVQ':ac('DA-40 GNS','DA40','SGY','B1','ABAS',''),
+ 'F-HDAI':ac('DA-40 G1000','DA40','SDFGRY','S','ABAS','A1B2C2D2S1'),'F-HOVE':ac('DA-40 G1000','DA40','SDFGRY','S','ABAS','A1B2C2D2S1'),'F-GZMP':ac('DA-40 G1000','DA40','SDFGRY','S','ABAS','A1B2C2D2S1'),
+ 'F-HBOX':ac('DA-40 G1000W','DA40','SBDGRY','S','SBAS','A1B2C2D2S1'),'F-HDAZ':ac('DA-40 G1000W','DA40','SBDFGRY','S','SBAS','A1B2C2D2S1'),
+ 'F-HCAN':ac('DA-42','DA42','SDGRY','S','ABAS','A1B2C2D2S1'),'F-HCAC':ac('DA-42W','DA42','SBDFGRY','S','SBAS','A1B2C2D2S1'),'F-HBCD':ac('DA-42W','DA42','SBDFGRY','S','SBAS','A1B2C2D2S1'),
+ 'F-HURI':ac('DA-42NG','DA42','SBDFGRY','B1','SBAS','A1B2C2D2S1'),'F-HUNI':ac('DA-42NG','DA42','SBDGRY','B1','SBAS','A1B2C2D2S1')};
+
+function newLeg(){return{dep:'',toalt:'',dest:'',alt1:'',alt2:'',ppr:{},boarding:'',eobt:'',ctot:'',fob:'',fplTime:'',speed:'',level:'VFR',route:'',eet:''}}
+function newFlight(){const f={dof:new Date().toISOString().slice(0,10),crew:'2',pax:'0',reg:'',pic:'',deicing:'',bulletin:'',mel:'',legs:[newLeg()],cur:0,acdocs:{},pdocs:{},pnotes:{},imsafe:{},safety:{},r4:{},decision:'',decisionTxt:''};SAFETY.forEach((s,i)=>f.safety[i]=s[1]);return f}
+function defaults(){return{settings:{filedBy:'',phone:'',operator:'CANNESAVIATIONACADEMY',endurance:'0522',speed:'N0120',rules:'V',ftype:'N'},aircraft:JSON.parse(JSON.stringify(FLEET)),cats:{},pics:[],flight:newFlight()}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.flight)S=defaults();
+let tab='init';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- petite base locale pour les PDF modèles ---------- */
+const DB=new Promise((res,rej)=>{const r=indexedDB.open('ff-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function fput(k,v){const db=await DB;return new Promise((res,rej)=>{const t=db.transaction('files','readwrite');t.objectStore('files').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+async function fget(k){const db=await DB;return new Promise((res,rej)=>{const r=db.transaction('files').objectStore('files').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+let have={folder:false,fpl:false};
+async function refreshHave(){try{have.folder=!!(await fget('folder'));have.fpl=!!(await fget('fpl'))}catch(e){}}
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function get(p){return p.split('.').reduce((o,k)=>o==null?undefined:o[k],S)}
+function set(p,v){const ks=p.split('.');let o=S;for(let i=0;i<ks.length-1;i++){if(o[ks[i]]==null)o[ks[i]]={};o=o[ks[i]]}o[ks[ks.length-1]]=v}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3200)}
+function F(label,p,o={}){const v=get(p);return `<label class="f">${label}${o.req?' <span class="req">*</span>':''}<input data-p="${p}" ${o.r?'data-r="1"':''} class="${o.up?'up':''}" type="${o.type||'text'}" ${o.mode?`inputmode="${o.mode}"`:''} ${o.max?`maxlength="${o.max}"`:''} ${o.list?`list="${o.list}"`:''} placeholder="${esc(o.ph||'')}" value="${esc(v==null?'':v)}" autocomplete="off" autocapitalize="${o.up?'characters':'off'}"></label>`}
+const cur=()=>S.flight.legs[S.flight.cur];
+const plane=()=>S.aircraft[S.flight.reg];
+const hhmm=t=>(t||'').replace(':','');
+const pob=()=>String((parseInt(S.flight.crew)||0)+(parseInt(S.flight.pax)||0)).padStart(3,'0');
+function item18(){const a=plane()||{},d=S.flight.dof?S.flight.dof.slice(2).replace(/-/g,''):'';return[`DOF/${d} OPR/${S.settings.operator}${a.gnss?' NAV/'+a.gnss:''}`,a.pbn?`PBN/${a.pbn}`:'']}
+function fplOf(l){const a=plane()||{};return{id:(S.flight.reg||'').replace('-',''),rules:S.settings.rules||'V',ftype:S.settings.ftype||'N',num:'01',type:a.icao||'',wake:'L',a10:a.eq10a||'',b10:a.eq10b||'',dep:l.dep,time:hhmm(l.eobt),speed:(l.speed||S.settings.speed||'').toUpperCase(),level:(l.level||'VFR').toUpperCase(),route:(l.route||'').toUpperCase(),dest:l.dest,eet:hhmm(l.eet),alt1:l.alt1,alt2:l.alt2,i18:item18(),end:S.settings.endurance,pob:pob(),colour:a.colour||'',phone:S.settings.phone,pic:S.flight.pic,filedBy:S.settings.filedBy}}
+function fplMsg(l){const f=fplOf(l);return `(FPL-${f.id}-${f.rules}${f.ftype} -${f.type}/${f.wake}-${f.a10}/${f.b10} -${f.dep}${f.time} -${f.speed}${f.level} ${f.route} -${f.dest}${f.eet} ${f.alt1} ${f.alt2} -${f.i18.join(' ').trim()})`.replace(/ +/g,' ')}
+function missing(){const f=S.flight,m=[];if(!f.reg)m.push('immatriculation');if(!f.pic)m.push('commandant de bord');
+ f.legs.forEach((l,i)=>{const n='leg '+(i+1)+' : ';if(!/^[A-Z]{4}$/.test(l.dep))m.push(n+'départ');if(!/^[A-Z]{4}$/.test(l.dest))m.push(n+'destination');if(!l.fob)m.push(n+'FOB');if(!l.eobt)m.push(n+'EOBT');if(!l.route)m.push(n+'route');if(!/^\d{4}$/.test(hhmm(l.eet)))m.push(n+'temps estimé (HHMM)')});
+ if(plane()&&!plane().colour)m.push('couleur de l\'avion');if(!S.settings.filedBy)m.push('« déposé par » (Réglages)');if(!S.settings.phone)m.push('téléphone (Réglages)');return m}
+
+/* ---------- vues ---------- */
+const V={};
+V.init=()=>{const f=S.flight,a=plane();return `
+<div class="card"><h2>Vol</h2><div class="grid">
+ ${F('Date du vol (DOF)','flight.dof',{type:'date',req:1})}
+ <label class="f">Immatriculation <span class="req">*</span><select data-p="flight.reg" data-r="1"><option value="">—</option>${Object.keys(S.aircraft).sort().map(r=>`<option ${r===f.reg?'selected':''}>${r}</option>`).join('')}</select></label>
+ ${F('Commandant de bord','flight.pic',{req:1,list:'pics'})}
+ ${F('Crew','flight.crew',{mode:'numeric'})}
+ ${F('Pax','flight.pax',{mode:'numeric'})}
+ ${F('De-icing (L)','flight.deicing',{mode:'decimal'})}
+ </div><datalist id="pics">${S.pics.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
+ ${a?`<p class="note"><span class="pill">${esc(a.model)}</span> 10a <b>${esc(a.eq10a)}</b> · 10b <b>${esc(a.eq10b)}</b> · ${esc(a.gnss)}${a.pbn?' · PBN '+esc(a.pbn):' · non PBN'} · ${pob()} personne(s) à bord</p>
+ <div class="grid" style="margin-top:10px">${F('Couleur et marques de '+esc(f.reg),'aircraft.'+f.reg+'.colour',{req:1,ph:'White…'})}</div><p class="note">La couleur est mémorisée pour cet avion.</p>`:''}
+</div>
+<div class="card"><h2>Operator</h2><div class="grid w">${F('Safety bulletin','flight.bulletin',{ph:'Reviewed (BSV 39 - 40)'})}</div></div>
+<div class="card"><h2>MEL <small>items différés du tech log, un par ligne</small></h2>
+ <textarea data-p="flight.mel" placeholder="1/ AP Trim Fail (09/12/2025)&#10;2/ …">${esc(f.mel)}</textarea>
+ <p class="note">Saisie manuelle pour l'instant : le remplissage depuis le tech log et la MEL arrive à l'étape suivante.</p></div>
+${statusCard()}`};
+
+function statusCard(){const m=missing();return `<div class="card"><h2>État du dossier</h2>
+ ${!have.folder||!have.fpl?`<div class="alert w">Modèles PDF de l'école à charger une fois dans <b>Réglages</b> : ${[!have.folder?'Flight Planning Folder v2.0':'',!have.fpl?'formulaire de plan de vol':''].filter(Boolean).join(' et ')}.</div>`:'<div class="alert g">Modèles PDF chargés sur cet appareil.</div>'}
+ ${m.length?`<div class="alert w">Il manque : ${m.map(esc).join(' · ')}.</div>`:'<div class="alert g">Toutes les informations de l\'étape 1 sont renseignées.</div>'}
+ ${S.flight.imsafe&&IMSAFE.some((x,i)=>S.flight.imsafe[i]==='Y')?'<div class="alert">IMSAFE : au moins un YES → NO GO.</div>':''}</div>`}
+
+V.legs=()=>{const f=S.flight,l=cur(),p='flight.legs.'+f.cur;return `
+<div class="legtabs">${f.legs.map((x,i)=>`<button class="btn sm ${i===f.cur?'on':''}" data-leg="${i}">Leg ${i+1}${x.dep?' · '+esc(x.dep):''}${x.dest?' → '+esc(x.dest):''}</button>`).join('')}
+ <button class="btn sm" data-a="addleg">+ Leg</button><button class="btn sm" data-a="retleg">+ Leg retour</button>${f.legs.length>1?'<button class="btn sm danger" data-a="delleg">Supprimer</button>':''}</div>
+<div class="card"><h2>Aérodromes <small>leg ${f.cur+1}</small></h2>
+ <table class="t"><tr><th></th><th>OACI</th><th>Cat</th><th>PPR</th></tr>
+ ${ROLES.map(r=>`<tr><td class="l">${r[1]}${r[0]==='dep'||r[0]==='dest'?' <span style="color:var(--bad)">*</span>':''}</td>
+  <td style="width:110px"><input class="up" maxlength="4" data-p="${p}.${r[0]}" data-r="1" value="${esc(l[r[0]])}" autocapitalize="characters" autocomplete="off"></td>
+  <td style="width:76px"><input class="up" maxlength="1" data-cat="${esc(l[r[0]])}" value="${esc(S.cats[l[r[0]]]||'')}" ${l[r[0]]?'':'disabled'}></td>
+  <td><input data-p="${p}.ppr.${r[0]}" value="${esc(l.ppr[r[0]]||'')}"></td></tr>`).join('')}</table>
+ <p class="note">La catégorie est mémorisée par aérodrome.</p></div>
+<div class="card"><h2>Horaires et carburant</h2><div class="grid">
+ ${F('Boarding (UTC)','flight.legs.'+f.cur+'.boarding',{type:'time'})}${F('EOBT (UTC)','flight.legs.'+f.cur+'.eobt',{type:'time',req:1})}${F('CTOT','flight.legs.'+f.cur+'.ctot',{type:'time'})}${F('FOB (gal)',p+'.fob',{mode:'decimal',req:1})}</div></div>
+<div class="card"><h2>Plan de vol <small>VFR, non commercial</small></h2><div class="grid">
+ ${F('Vitesse de croisière',p+'.speed',{up:1,ph:S.settings.speed,max:5})}
+ ${F('Niveau',p+'.level',{up:1,max:5})}
+ ${F('Temps estimé (HHMM)',p+'.eet',{mode:'numeric',max:4,req:1,ph:'0035'})}</div>
+ <div style="margin-top:12px">${F('Route',p+'.route',{up:1,req:1,ph:'WD AE'})}</div>
+ <p class="note">Heure de départ du plan de vol = EOBT. Endurance ${esc(S.settings.endurance)} et équipements d'urgence : valeurs fixes (Réglages).</p>
+ <div class="fplmsg" id="fplmsg"></div></div>`};
+
+V.docs=()=>{const f=S.flight;return `
+<div class="card"><h2>Aircraft documents <button class="btn sm" data-a="alldocs">Tout cocher</button></h2>
+ ${AC_DOCS.map((d,i)=>`<label class="check"><input type="checkbox" data-p="flight.acdocs.${i}" ${f.acdocs[i]?'checked':''}><span class="grow">${d}</span></label>`).join('')}</div>
+<div class="card"><h2>Pilot documents</h2>
+ ${PILOT_DOCS.map((d,i)=>`<div class="check"><input type="checkbox" data-p="flight.pdocs.${i}" ${f.pdocs[i]?'checked':''}><span style="width:42%">${d}</span><input class="grow" style="margin:0" data-p="flight.pnotes.${i}" value="${esc(f.pnotes[i]||'')}" placeholder="${i===1?'Valid until …':'Note'}"></div>`).join('')}</div>
+<div class="card"><h2>Pilot risk management <small>Any YES = NO GO</small></h2>
+ ${IMSAFE.map((d,i)=>`<div class="check"><span class="grow"><b style="color:var(--acc)">${d[0]}</b>${d.slice(1)}</span>${yn('flight.imsafe.'+i)}</div>`).join('')}
+ <div class="row" style="margin-top:10px"><button class="btn sm" data-a="allno">Tout à N</button></div></div>`};
+function yn(p){const v=get(p);return `<span class="seg"><button class="y ${v==='Y'?'on':''}" data-yn="${p}" data-v="Y">Y</button><button class="n ${v==='N'?'on':''}" data-yn="${p}" data-v="N">N</button></span>`}
+
+V.safety=()=>{const f=S.flight;return `
+<div class="card"><h2>Safety equipments</h2>
+ ${SAFETY.map((s,i)=>`<div class="check"><span class="grow">${s[0]}</span>${yn('flight.safety.'+i)}</div>`).join('')}</div>
+<div class="card"><h2>General threats review & decision</h2>
+ <label class="f">Menaces spécifiques et mitigations<textarea data-p="flight.decisionTxt" placeholder="Threats & mitigations…">${esc(f.decisionTxt)}</textarea></label>
+ <div style="margin-top:10px">${FOURR.map((r,i)=>`<label class="check"><input type="checkbox" data-p="flight.r4.${i}" ${f.r4[i]?'checked':''}><span class="grow" style="font-style:italic;color:#e53935;font-size:18px">${r}</span></label>`).join('')}</div>
+ <div class="row" style="margin-top:12px"><b>Décision</b><span class="seg"><button class="y ${f.decision==='GO'?'on':''}" data-yn="flight.decision" data-v="GO">GO</button><button class="n ${f.decision==='NO GO'?'on':''}" data-yn="flight.decision" data-v="NO GO">NO GO</button></span></div>
+</div>${statusCard()}`};
+
+V.set=()=>`
+<div class="card"><h2>Modèles PDF de l'école <small>stockés sur cet appareil uniquement</small></h2>
+ <div class="check"><span class="grow">Flight Planning Folder v2.0 <small>(17 pages)</small></span><span class="pill ${have.folder?'ok':'no'}">${have.folder?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_folder">Choisir</button></div>
+ <div class="check"><span class="grow">Formulaire de plan de vol <small>(ICAO FPL, cerfa 14806)</small></span><span class="pill ${have.fpl?'ok':'no'}">${have.fpl?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_fpl">Choisir</button></div>
+ <p class="note">Ces documents appartiennent à l'école : ils ne sont pas publiés sur GitHub, l'app les garde en local.</p></div>
+<div class="card"><h2>Valeurs permanentes du plan de vol</h2><div class="grid w">
+ ${F('Déposé par','settings.filedBy')}${F('Téléphone (remarques)','settings.phone',{mode:'tel'})}${F('Operator (OPR/)','settings.operator',{up:1})}
+ ${F('Endurance (HHMM)','settings.endurance',{mode:'numeric',max:4})}${F('Vitesse par défaut','settings.speed',{up:1,max:5})}</div></div>
+<div class="card"><h2>Flotte</h2><table class="t"><tr><th>Immat.</th><th>Type OACI</th><th>10a</th><th>10b</th><th>GNSS</th><th>PBN</th></tr>
+ ${Object.keys(S.aircraft).sort().map(r=>`<tr><td class="l">${r}</td>${['icao','eq10a','eq10b','gnss','pbn'].map(k=>`<td><input class="up" data-p="aircraft.${r}.${k}" value="${esc(S.aircraft[r][k])}"></td>`).join('')}</tr>`).join('')}</table>
+ <div class="row" style="margin-top:10px"><input id="newreg" class="up" style="max-width:160px;margin:0" placeholder="F-XXXX"><button class="btn sm" data-a="addac">Ajouter un avion</button></div></div>
+<div class="card"><h2>Sauvegarde</h2><div class="row"><button class="btn sm" data-a="backup">Exporter mes données</button><button class="btn sm" data-a="restore">Restaurer</button></div></div>`;
+
+function render(){const y=scrollY;const m=missing();
+ $('#nav').innerHTML=TABS.map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}${t[0]==='set'&&(!have.folder||!have.fpl)?'<span class="dot todo"></span>':''}</button>`).join('');
+ $('#main').innerHTML=V[tab]();live();scrollTo(0,y)}
+function live(){const f=S.flight;$('#sub').textContent=[f.reg,f.dof?f.dof.split('-').reverse().join('/'):'',f.legs.map(l=>(l.dep||'????')+'→'+(l.dest||'????')).join(' · ')].filter(Boolean).join('  ·  ');
+ const e=$('#fplmsg');if(e)e.textContent=fplMsg(cur())}
+
+/* ---------- événements ---------- */
+document.addEventListener('input',e=>{const el=e.target;
+ if(el.dataset.cat!==undefined&&el.dataset.cat){S.cats[el.dataset.cat]=el.value.toUpperCase();save();return}
+ const p=el.dataset.p;if(!p)return;let v=el.type==='checkbox'?el.checked:el.value;if(el.classList.contains('up'))v=v.toUpperCase();set(p,v);save();live()});
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset.p==='flight.pic'){const v=el.value.trim();if(v&&!S.pics.includes(v)){S.pics.unshift(v);S.pics=S.pics.slice(0,12);save()}}
+ if(el.dataset.r||el.type==='checkbox')render()});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const f=S.flight;
+ if(b.dataset.tab){tab=b.dataset.tab;render();scrollTo(0,0);return}
+ if(b.dataset.leg){f.cur=+b.dataset.leg;save();render();return}
+ if(b.dataset.yn){set(b.dataset.yn,get(b.dataset.yn)===b.dataset.v?'':b.dataset.v);save();render();return}
+ const a=b.dataset.a;if(!a)return;
+ if(a==='addleg'){f.legs.push(newLeg());f.cur=f.legs.length-1}
+ else if(a==='retleg'){const l=cur(),n=newLeg();n.dep=l.dest;n.dest=l.dep;n.speed=l.speed;n.level=l.level;n.eet=l.eet;n.route=(l.route||'').trim().split(/\s+/).reverse().join(' ');f.legs.push(n);f.cur=f.legs.length-1}
+ else if(a==='delleg'){f.legs.splice(f.cur,1);f.cur=0}
+ else if(a==='newflight'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer ?';setTimeout(()=>{b.textContent='Nouveau vol';delete b.dataset.sure},3000);return}S.flight=newFlight();tab='init'}
+ else if(a==='alldocs'){AC_DOCS.forEach((d,i)=>f.acdocs[i]=true)}
+ else if(a==='allno'){IMSAFE.forEach((d,i)=>f.imsafe[i]='N')}
+ else if(a==='pick_folder'){$('#f_folder').click();return}
+ else if(a==='pick_fpl'){$('#f_fpl').click();return}
+ else if(a==='addac'){const r=($('#newreg').value||'').toUpperCase().trim();if(/^[A-Z]-?[A-Z0-9]{3,5}$/.test(r)&&!S.aircraft[r])S.aircraft[r]=ac('','DA40','','','ABAS','');else{toast('Immatriculation invalide ou déjà présente');return}}
+ else if(a==='backup'){dl(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),'flight-folder-donnees.json');return}
+ else if(a==='restore'){$('#f_backup').click();return}
+ else if(a==='download'||a==='share'){exportPdf(a);return}
+ save();render()});
+async function loadTpl(input,key,pages){const file=input.files[0];input.value='';if(!file)return;
+ try{const buf=await file.arrayBuffer();const d=await PDFLib.PDFDocument.load(buf,{ignoreEncryption:true});
+  if(pages&&d.getPageCount()!==pages){toast('Ce PDF a '+d.getPageCount()+' pages : '+pages+' attendues');return}
+  await fput(key,buf);await refreshHave();render();toast('Modèle enregistré sur cet appareil')}catch(x){toast('PDF illisible')}}
+$('#f_folder').addEventListener('change',e=>loadTpl(e.target,'folder',17));
+$('#f_fpl').addEventListener('change',e=>loadTpl(e.target,'fpl',1));
+$('#f_backup').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d&&d.flight&&d.aircraft){S=d;save();render();toast('Données restaurées')}else toast('Fichier non reconnu')}catch(x){toast('Fichier illisible')}};r.readAsText(file)});
+function dl(blob,name){const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+
+/* =====================================================================
+   Génération du PDF : on écrit sur les pages originales.
+   Coordonnées en points, y mesuré depuis le haut de la page.
+   ===================================================================== */
+const INK=[0.05,0.16,0.55],BLACK=[0,0,0],RED=[0.9,0.22,0.2],GREEN=[0.1,0.55,0.3];
+const clean=s=>String(s==null?'':s).replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/\u2192/g,'->').replace(/[^\x20-\x7e\xa0-\xff]/g,'');
+function pen(page,font,bold){const H=page.getHeight(),{rgb}=PDFLib;const col=c=>rgb(c[0],c[1],c[2]);
+ const T={
+  // texte : aligné à gauche en x, ou centré dans [x0,x1] ; réduit la taille si trop large
+  text(s,o){s=clean(s);if(!s)return;let size=o.size||11;const fnt=o.bold?bold:(o.font||font);const w0=o.x1!=null?(o.x1-o.x0-4):o.maxW;
+   if(w0)while(size>5&&fnt.widthOfTextAtSize(s,size)>w0)size-=.5;
+   const w=fnt.widthOfTextAtSize(s,size);const x=o.x1!=null?(o.center===false?o.x0+3:o.x0+(o.x1-o.x0-w)/2):o.x;
+   page.drawText(s,{x,y:H-o.y,size,font:fnt,color:col(o.color||INK)})},
+  // un caractère par case
+  boxes(s,x0,x1,n,y,size){s=clean(s).toUpperCase();const cw=(x1-x0)/n;[...s].slice(0,n).forEach((ch,i)=>{const w=font.widthOfTextAtSize(ch,size);page.drawText(ch,{x:x0+i*cw+(cw-w)/2,y:H-y,size,font,color:col(BLACK)})})},
+  tick(x,y,c){page.drawLine({start:{x,y:H-y+3},end:{x:x+2.6,y:H-y},thickness:1.5,color:col(c||GREEN)});page.drawLine({start:{x:x+2.6,y:H-y},end:{x:x+8,y:H-y+8},thickness:1.5,color:col(c||GREEN)})},
+  ring(cx,cy,c){page.drawEllipse({x:cx,y:H-cy,xScale:7,yScale:8.5,borderColor:col(c),borderWidth:1.4})},
+  dot(x,y,r,c){page.drawCircle({x,y:H-y,size:r,color:col(c)})},
+  cross(x0,y0,x1,y1){page.drawLine({start:{x:x0,y:H-y0},end:{x:x1,y:H-y1},thickness:1.3,color:col(BLACK)});page.drawLine({start:{x:x0,y:H-y1},end:{x:x1,y:H-y0},thickness:1.3,color:col(BLACK)})},
+  wrap(s,o){const lines=[];String(s||'').split('\n').forEach(par=>{let cur='';clean(par).split(/\s+/).forEach(w=>{const t=cur?cur+' '+w:w;if(font.widthOfTextAtSize(t,o.size)>o.w&&cur){lines.push(cur);cur=w}else cur=t});lines.push(cur)});
+   lines.slice(0,o.max||99).forEach((ln,i)=>page.drawText(ln,{x:o.x,y:H-o.y-i*(o.lh||o.size*1.25),size:o.size,font,color:col(o.color||INK)}));return lines.length}
+ };return T}
+
+function drawCover(T,l){const f=S.flight,d=f.dof?f.dof.slice(8,10)+'/'+f.dof.slice(5,7)+'/'+f.dof.slice(2,4):'';
+ T.text(d,{x0:124,x1:211,y:260,size:12});T.text(f.crew,{x0:298,x1:363,y:260,size:12});T.text(f.pax,{x0:473,x1:560,y:260,size:12});
+ T.text(f.reg,{x0:148,x1:228,y:313,size:11});T.text(l.fob,{x0:312,x1:384,y:313,size:11});T.text(l.deicing||f.deicing,{x0:478,x1:560,y:313,size:11});
+ const mel=String(f.mel||'').split('\n').map(s=>clean(s).trim()).filter(Boolean);
+ if(mel.length){const per=Math.max(4,Math.ceil(mel.length/2)),size=mel.length>8?5:5.6;mel.slice(0,per*2).forEach((ln,i)=>{const c=Math.floor(i/per),r=i%per;T.text(ln,{x:152+c*204,y:323.5+r*(26/per),size,maxW:198})})}
+ const ys=[431,448.5,466.5,484,501.5];
+ ROLES.forEach((r,i)=>{const c=l[r[0]];if(!c)return;T.text(c,{x0:142,x1:185,y:ys[i],size:11});T.text(S.cats[c]||'',{x0:185,x1:247,y:ys[i],size:11});T.text(l.ppr[r[0]]||'',{x0:247,x1:370,y:ys[i],size:10})});
+ T.text(l.boarding,{x0:370,x1:445,y:ys[0],size:11});T.text(l.eobt,{x0:445,x1:500,y:ys[0],size:11});T.text(l.ctot,{x0:500,x1:560,y:ys[0],size:11});
+ T.text(f.bulletin,{x0:172,x1:560,y:550,size:11,center:false})}
+function drawDocs(T){const f=S.flight;
+ [261,279,296,314,332,349,367,384,402,420,437,455].forEach((y,i)=>{if(f.acdocs[i])T.tick(550.5,y)});
+ [506,524,541,559].forEach((y,i)=>{if(f.pdocs[i])T.tick(550.5,y);T.text(f.pnotes[i]||'',{x:250,y:y,size:10,maxW:290})});
+ [606.5,624,642,674,691.5,709].forEach((y,i)=>{const v=f.imsafe[i];if(v==='Y')T.ring(535.5,y,RED);if(v==='N')T.ring(549.5,y,RED)})}
+function drawSafety(T){[240,262,285,307,330,352,374].forEach((y,i)=>{const v=S.flight.safety[i];if(v==='Y')T.ring(377.5,y,GREEN);if(v==='N')T.ring(390.5,y,RED)})}
+function drawDecision(T,oblique){const f=S.flight;
+ if(f.decisionTxt)T.wrap(f.decisionTxt,{x:40,y:312,size:10,w:515,max:4,lh:13});
+ if(f.decision)T.text(f.decision,{x0:37,x1:558,y:420,size:20,bold:true,color:f.decision==='GO'?GREEN:RED});
+ [520,586,652,718].forEach((y,i)=>{const w=oblique.widthOfTextAtSize(FOURR[i],44),x=(595-w)/2+12;T.text(FOURR[i],{x,y,size:44,font:oblique,color:RED});T.dot(x-18,y-14,6,RED);if(f.r4[i])T.tick(x+w+14,y-6,GREEN)})}
+function drawFpl(T,l){const p=fplOf(l),B=(s,x0,x1,n,y)=>T.boxes(s,x0,x1,n,y,12),K=(s,o)=>T.text(s,Object.assign({color:BLACK,size:12},o));
+ B(p.id,245,369.3,7,241.5);B(p.rules,448.5,466.5,1,242);B(p.ftype,505.4,523.4,1,242);
+ B(p.num,61.7,97.7,2,281.8);B(p.type,132.2,204.2,4,281.8);B(p.wake,299.3,317.3,1,282.3);
+ K(p.a10,{x:407,y:294,maxW:145});K(p.b10,{x:408,y:324,maxW:116});
+ B(p.dep,60.5,132.5,4,322);B(p.time,239,311,4,322);
+ B(p.speed,58.8,166.8,6,360);B(p.level,175.9,265.9,5,360);
+ const words=clean(p.route).split(/\s+/);let lines=[''],widths=[270,534,534,490];words.forEach(w=>{const i=lines.length-1,t=lines[i]?lines[i]+' '+w:w;if(T.w(t,12)>widths[i]&&lines[i]&&i<3)lines.push(w);else lines[i]=t});
+ lines.forEach((ln,i)=>K(ln,{x:i?32:296,y:361+i*18}));
+ B(p.dest,61.9,133.9,4,460.7);B(p.eet,182.1,254.1,4,460);B(p.alt1,324.5,396.5,4,458.5);B(p.alt2,432.4,504.4,4,459);
+ K(p.i18[0],{x:177,y:485,maxW:388});K(p.i18[1],{x:32,y:503,maxW:530});
+ B(p.end,88.8,160.8,4,600.8);B(p.pob,237.1,291.1,3,599.6);
+ // équipements barrés comme sur le dossier de référence : UHF, VHF (radio), S, F, UHF, VHF (gilets), D
+ [[426,589.2],[470.8,589.2],[73.2,639.6],[434.1,640.3],[483.8,639.6],[523.2,640.6],[64.8,684.7]].forEach(([x,y])=>T.cross(x,y,x+18,y+18));
+ B('00',94.8,130.8,2,698.5);
+ K(p.colour,{x:99,y:730.5,maxW:460});K(p.phone,{x:99,y:757.5,maxW:420});K(p.pic,{x:99,y:784.5,maxW:355});K(p.filedBy,{x:34,y:815,maxW:160})}
+
+async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
+ const fb=await fget('folder'),pb=await fget('fpl');if(!fb||!pb)throw new Error('modeles');
+ const tpl=await PDFDocument.load(fb,{ignoreEncryption:true}),fp=await PDFDocument.load(pb,{ignoreEncryption:true}),out=await PDFDocument.create();
+ const font=await out.embedFont(StandardFonts.Helvetica),bold=await out.embedFont(StandardFonts.HelveticaBold),obl=await out.embedFont(StandardFonts.HelveticaOblique);
+ const add=async(doc,i)=>{const[pg]=await out.copyPages(doc,[i]);out.addPage(pg);const T=pen(pg,font,bold);T.w=(s,z)=>font.widthOfTextAtSize(clean(s),z);return T};
+ const f=S.flight;
+ for(const l of f.legs)drawCover(await add(tpl,0),l);          // une Cover par leg
+ drawDocs(await add(tpl,1));
+ for(let i=2;i<=12;i++)await add(tpl,i);                        // Weather … Performances : étapes suivantes
+ await add(tpl,13);                                             // intercalaire ICAO FLIGHT PLAN
+ for(const l of f.legs)drawFpl(await add(fp,0),l);              // un plan de vol par leg
+ drawSafety(await add(tpl,14));
+ drawDecision(await add(tpl,15),obl);
+ await add(tpl,16);                                             // Debriefing
+ out.setTitle('Flight Planning Folder '+(f.reg||'')+' '+(f.dof||''));
+ return out.save()}
+function pdfName(){const f=S.flight,l=f.legs[0];return `FPF_${f.dof||''}_${(f.reg||'').replace('-','')}_${l.dep||''}-${l.dest||''}.pdf`}
+async function exportPdf(mode){try{const bytes=await buildPdf();window.__lastPdf=bytes;const blob=new Blob([bytes],{type:'application/pdf'});
+  if(mode==='share'){const file=new File([blob],pdfName(),{type:'application/pdf'});
+   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:pdfName()})}catch(x){}return}
+   toast('Partage indisponible sur ce navigateur : téléchargement du PDF')}
+  dl(blob,pdfName());const m=missing();if(m.length)toast('PDF créé. Il manque encore : '+m.slice(0,3).join(', ')+(m.length>3?'…':''))}
+ catch(x){if(x.message==='modeles'){tab='set';render();toast('Charge d\'abord les deux modèles PDF de l\'école')}else{console.error(x);toast('Erreur pendant la création du PDF : '+x.message)}}}
+
+refreshHave().then(render);render();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
