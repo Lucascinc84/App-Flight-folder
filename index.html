@@ -418,7 +418,7 @@ async function fetchWx(set){const f=S.flight,codes=[...new Set(f.legs.flatMap(l=
    const sp=k=>((pg.match(new RegExp('id=["\']span_'+k+'_trajet["\'][^>]*>([^<]*)<'))||[])[1]||'').trim();
    const et=f.dossAlt!==false?[l.alt1,l.alt2].filter(c=>/^[A-Z]{4}$/.test(c||'')).join(' '):'';
    const q='depart='+l.dep+'&arrivee='+l.dest+'&etapes='+encodeURIComponent(et)+'&fly_level='+encodeURIComponent(sp('fly_level'))+'&domaine='+encodeURIComponent(sp('domaine'))+'&tcatcag='+encodeURIComponent(sp('tcatcag'))+'&vaavag='+encodeURIComponent(sp('vaavag'));
-   const id=(await(await relay(AW+'recents_add.php?'+q,{referer:AW+'accueil.php'})).text()).trim();
+   captured.aeroweb_parametres_dossier=q;const id=(await(await relay(AW+'recents_add.php?'+q,{referer:AW+'accueil.php'})).text()).trim();
    if(!/^\d+$/.test(id)){captured.aeroweb_recents_add=id.slice(0,3000);throw new Error('Aeroweb a refusé la création : '+id.replace(/<[^>]+>/g,'').slice(0,120))}
    f.dossier={origine:'auto',id,name:l.dep+'-'+l.dest};save()}
   if(f.dossier.id){set('doss','run','téléchargement du PDF…');await getDossier();set('doss',f.dossier.pages?'ok':'ko',f.dossier.pages?f.dossier.pages+' pages ('+(f.dossier.name||'dossier')+')':'le site n\'a pas renvoyé de PDF')}
@@ -430,7 +430,7 @@ async function getDossier(){const d=S.flight.dossier;if(!d||!d.id)return;
   else{d.pages=0;captured.aeroweb_dossier_reponse=new TextDecoder().decode(u.slice(0,6000));save()}}
  catch(x){d.pages=0;toast('Dossier météo : '+x.message)}
  if(tab==='data')render()}
-async function captureMore(){const list=[['aeroweb_js_dossier',AW+'js/dossier_personnalise.js'],['aeroweb_dossier_perso',AW+'dossier_personnalise.php'],['aeroweb_pre_etablis',AW+'dossiers_pre-etablis.php'],['extranet_eSchedule',EX+'index.php?setAppli=eSchedule'],['extranet_Intranet',EX+'index.php?setAppli=Intranet'],['sofia_home','https://sofia-briefing.aviation-civile.gouv.fr/sofia/pages/homepage.html'],['sofia_cgu','https://sofia-briefing.aviation-civile.gouv.fr/sofia/pages/cgu.html']];
+async function captureMore(){const list=[['aeroweb_js_dossier',AW+'js/dossier_personnalise.js'],['aeroweb_dossier_perso',AW+'dossier_personnalise.php'],['aeroweb_change_domaine',AW+'dossier_personnalise_change_domaine.php?domaine=&fly_level=&tcatcag=&vaavag='],['aeroweb_pre_etablis',AW+'dossiers_pre-etablis.php'],['extranet_eSchedule',EX+'index.php?setAppli=eSchedule'],['extranet_Intranet',EX+'index.php?setAppli=Intranet'],['sofia_home','https://sofia-briefing.aviation-civile.gouv.fr/sofia/pages/homepage.html'],['sofia_cgu','https://sofia-briefing.aviation-civile.gouv.fr/sofia/pages/cgu.html']];
  for(const[k,u]of list){try{const r=await relay(u);captured[k]=(await r.text()).slice(0,400000)}catch(x){captured[k]='ERREUR '+x.message}}}
 function capturePages(){toast('Enregistrement des pages en cours…');captureMore().then(capturePagesNow)}
 function capturePagesNow(){const clean={};Object.keys(captured).forEach(k=>clean[k]=captured[k]);dl(new Blob([JSON.stringify({date:new Date().toISOString(),pages:clean},null,1)],{type:'application/json'}),'flight-folder-pages.json')}
