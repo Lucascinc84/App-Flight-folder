@@ -98,7 +98,7 @@ table.t input{margin:0;min-height:40px;padding:8px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='12';
+const KEY='ff-v2',APPV='13';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -241,7 +241,7 @@ let task={},awLists=null,awUser='';
 V.data=()=>{const f=S.flight;return `
 <div class="card"><h2>Récupération des données <button class="btn sm" data-a="rundata">Relancer</button></h2>
  ${TASKS.map(t=>{const st=task[t[0]]||{s:t[2]?'na':'idle'};return `<div class="task ${st.s}"><span class="ic">${{ok:'✓',ko:'!',run:'…',na:'–',idle:'·'}[st.s]}</span><span class="grow">${t[1]}<small>${esc(st.m||(t[2]?'pas encore disponible dans cette version':''))}</small></span></div>`}).join('')}
- ${task.aw&&task.aw.s==='ok'||task.ex&&task.ex.s==='ok'?'<div class="row" style="margin-top:12px"><button class="btn sm" data-a="capture">Enregistrer les pages pour la mise au point</button></div><p class="note">Ce fichier contient des pages des sites après connexion (pas tes mots de passe). Envoie-le dans la conversation : il sert à écrire la suite de la récupération.</p>':''}</div>
+ ${task.relay&&task.relay.s==='ok'?'<div class="row" style="margin-top:12px"><button class="btn sm" data-a="capture">Enregistrer les pages pour la mise au point</button></div><p class="note">Ce fichier contient des pages des sites après connexion (pas tes mots de passe). Envoie-le dans la conversation : il sert à écrire la suite de la récupération.</p>':''}</div>
 ${awLists?`<div class="card"><h2>Dossier de vol Aeroweb <small>un seul pour tout le vol, sur le leg aller</small></h2>
  <label class="f">Source du dossier<select data-doss="1"><option value="auto" ${!f.dossier||f.dossier.origine==='auto'?'selected':''}>Créer automatiquement : ${esc(f.legs[0].dep)} → ${esc(f.legs[0].dest)}</option><option value="">Aucun dossier</option>${awLists.map(d=>`<option value="${esc(d.origine+'|'+d.id)}" ${f.dossier&&f.dossier.id===d.id&&f.dossier.origine===d.origine?'selected':''}>${esc(d.name)} (${d.origine==='favoris'?'favori':'récent'})</option>`).join('')}</select></label>
  <label class="check" style="border:0"><input type="checkbox" data-p="flight.dossAlt" ${f.dossAlt!==false?'checked':''}><span class="grow">Ajouter les dégagements comme étapes du dossier</span></label>
@@ -249,7 +249,8 @@ ${awLists?`<div class="card"><h2>Dossier de vol Aeroweb <small>un seul pour tout
 ${Object.keys(f.wx||{}).length?`<div class="card"><h2>METAR et TAF <small>${esc(f.wxTime||'')}</small></h2>${[...new Set(f.legs.flatMap(l=>ROLES.map(r=>l[r[0]]).filter(Boolean)))].map(c=>{const w=f.wx[c];return `<div class="check"><span style="width:60px;font-weight:700">${esc(c)}</span><span class="grow fplmsg" style="border:0;background:none;padding:0">${w&&(w.metar||w.taf)?esc([w.metar,w.taf].filter(Boolean).join('\n')).replace(/\n/g,'<br>'):'<span class="pill no">pas de METAR ni de TAF</span>'}</span></div>`}).join('')}</div>`:''}
 <div class="card"><h2>MEL <small>items différés du tech log, un par ligne</small></h2>
  <textarea data-p="flight.mel" placeholder="1/ AP Trim Fail (09/12/2025)&#10;2/ …">${esc(f.mel)}</textarea>
- <p class="note">Rempli automatiquement depuis le compte rendu matériel de l'avion. Tu peux corriger à la main.</p></div>`};
+ <div class="row" style="margin-top:10px"><button class="btn sm pri" data-a="runtech">Lire le tech log sur l'extranet</button></div>
+ <p class="note">Une seule connexion à l'extranet, quand tu appuies sur ce bouton : l'app recopie les plaintes en cours du compte rendu matériel de l'avion. Tu peux corriger à la main.</p></div>`};
 V.mb=()=>{const f=S.flight,p='flight.legs.'+f.cur,a=plane();return `
 <div class="legtabs">${f.legs.map((x,i)=>`<button class="btn sm ${i===f.cur?'on':''}" data-leg="${i}">Leg ${i+1}${x.dep?' · '+esc(x.dep):''}${x.dest?' → '+esc(x.dest):''}</button>`).join('')}</div>
 <div class="card"><h2>Masse et centrage <small>${esc(f.reg||'')} · leg ${f.cur+1}</small></h2>
@@ -350,6 +351,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(a==='back'){go(prevTab||'init');return}
  else if(a==='next'||a==='prev'){const i=STEPS.findIndex(t=>t[0]===tab)+(a==='next'?1:-1);if(STEPS[i])go(STEPS[i][0]);return}
  else if(a==='rundata'){runData();return}
+ else if(a==='runtech'){runTech();return}
  else if(a==='capture'){capturePages();return}
  else if(a==='addac'){const r=($('#newreg').value||'').toUpperCase().trim();if(/^[A-Z]-?[A-Z0-9]{3,5}$/.test(r)&&!S.aircraft[r])S.aircraft[r]=ac('','DA40','','','ABAS','');else{toast('Immatriculation invalide ou déjà présente');return}}
  else if(a==='backup'){dl(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),'flight-folder-donnees.json');return}
@@ -389,11 +391,7 @@ async function runData(){task={};const c=S.conn,set=(k,s2,m)=>{task[k]={s:s2,m};
   try{delete jars['aviation.meteo.fr'];await relay(AW+'login.php');const r=await relay(AW+'ajax/login_valid.php',{body:'login='+escape(c.awUser)+'&password='+md5(c.awPass),referer:AW+'login.php'});const t=(await r.text()).trim();
    if(t==='ok'){const h=await relay(AW+'accueil.php',{referer:AW+'login.php'});const ht=await h.text();awUser=(ht.match(/favoris_get\.php\?id_user=(\d+)/)||[])[1]||'';set('aw','ok','connecté');await fetchWx(set)}else set('aw','ko','refusé par le site : '+t.replace(/<[^>]+>/g,'').slice(0,90))}
   catch(x){set('aw','ko',x.message)}}
- // Extranet : formulaire de la page d'accueil
- if(!c.exUser||!c.exPass)set('ex','ko','identifiant ou mot de passe manquant (Réglages)');else{set('ex','run','connexion…');
-  try{delete jars['extranet.cannes-aviation.com'];await relay(EX);const r=await relay(EX+'index.php',{body:enc({SpecOps:'Login',login:c.exUser,pass:c.exPass,Section:'Go!'}),referer:EX});const t=await r.text();
-   if(/login_box|pas identifi/i.test(t))set('ex','ko','identifiant ou mot de passe refusé');else{set('ex','ok','connecté');await fetchTech(set)}}
-  catch(x){set('ex','ko',x.message)}}
+ if(!task.ex)task.ex={s:'idle',m:'à la demande : bouton « Lire le tech log » ci-dessous'};if(!task.tech)task.tech={s:'idle',m:''};
  set('sofia','run','vérification…');
  try{const r=await relay('https://sofia-briefing.aviation-civile.gouv.fr/sofia/pages/homepage.html');set('sofia',r.status===200?'ok':'ko',r.status===200?'site accessible, sans identifiant':'réponse '+r.status)}catch(x){set('sofia','ko',x.message)}}
 // METAR / TAF : même requête que le champ « OPMETS » du site ; dossiers : listes favoris et récents du compte
@@ -454,6 +452,26 @@ function parseCRM(h){const doc=new DOMParser().parseFromString(h,'text/html'),le
  const cell=[...row.children].sort((a,b)=>(+b.getAttribute('colspan')||1)-(+a.getAttribute('colspan')||1))[0];
  const nb=leaf(/COMPTE RENDU MATERIEL/),num=nb&&nb.nextElementSibling?nb.nextElementSibling.textContent.trim():'';
  return{items:lines(cell).filter(x=>/^\d+\s*\//.test(x)),num}}
+// Connexion à l'extranet : on lit le formulaire tel que le site le sert (version ordinateur) et on le renvoie rempli.
+// Réussite = présence du lien de déconnexion dans la page obtenue.
+async function loginExtranet(){const c=S.conn;delete jars['extranet.cannes-aviation.com'];
+ const home=await(await relay(EX)).text(),doc=new DOMParser().parseFromString(home,'text/html');
+ if(/SpecOps=Logout/.test(home))return true;
+ const pw=doc.querySelector('input[type=password]'),form=pw&&pw.closest('form'),o={};
+ if(form){[...form.elements].forEach(e=>{if(!e.name)return;if(e.type==='password')o[e.name]=c.exPass;else if(e.type==='text'||e.type==='email')o[e.name]=c.exUser;else if(e.type==='checkbox'||e.type==='radio'){if(e.checked)o[e.name]=e.value}else o[e.name]=e.value})}
+ else Object.assign(o,{SpecOps:'Login',login:c.exUser,pass:c.exPass,Section:'Go!'});
+ const act=new URL((form&&form.getAttribute('action'))||'index.php',EX).toString();
+ const t1=await(await relay(act,{body:enc(o),referer:EX})).text();if(/SpecOps=Logout/.test(t1))return true;
+ const t2=await(await relay(EX+'index.php',{referer:EX})).text();if(/SpecOps=Logout/.test(t2))return true;
+ const strip=h=>h.replace(/<script[\s\S]*?<\/script>/gi,'').replace(/<style[\s\S]*?<\/style>/gi,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,700);
+ captured.extranet_login_diag=JSON.stringify({formulaire:form?form.outerHTML.replace(/value="[^"]{0,}"/g,'value="…"').slice(0,1500):'aucun formulaire trouvé',champs:Object.keys(o),action:act,apres_envoi:strip(t1),apres_rechargement:strip(t2),cookies:Object.keys(jars['extranet.cannes-aviation.com']||{})});
+ return false}
+async function runTech(){const c=S.conn,set=(k,s2,m)=>{task[k]={s:s2,m};if(tab==='data')render()};
+ if(!c.relay||!c.key){set('ex','ko','relais non configuré');return}
+ if(!c.exUser||!c.exPass){set('ex','ko','identifiant ou mot de passe manquant (Réglages)');return}
+ set('ex','run','connexion…');set('tech','idle','');
+ try{if(await loginExtranet()){set('ex','ok','connecté');await fetchTech(set)}else set('ex','ko','connexion non aboutie : utilise « Enregistrer les pages » et envoie le fichier')}
+ catch(x){set('ex','ko',x.message)}}
 async function fetchTech(set){const f=S.flight;if(!f.reg){set('tech','ko','aucun avion choisi à l\'étape Vol');return}
  set('tech','run','lecture du compte rendu matériel de '+f.reg+'…');
  try{const menu=await(await relay(EX+'index.php?setAppli=CRM',{referer:EX})).text();
