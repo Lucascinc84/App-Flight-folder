@@ -77,7 +77,7 @@ table.t input{margin:0;min-height:40px;padding:8px}
 </head>
 <body>
 <header>
-  <div class="top"><h1>Flight Folder</h1><div class="sub" id="sub"></div>
+  <div class="top"><h1>Flight Folder <small id="appv" style="font-weight:400;font-size:12px;opacity:.7"></small></h1><div class="sub" id="sub"></div>
     <button class="btn sm" data-a="settings">Réglages</button><button class="btn sm" data-a="newflight">Nouveau vol</button></div>
   <nav id="nav"></nav>
 </header>
@@ -98,7 +98,7 @@ table.t input{margin:0;min-height:40px;padding:8px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2';
+const KEY='ff-v2',APPV='11';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -236,7 +236,7 @@ function fuelHtml(l){const c=fuelCalc(l);if(!c)return '<div class="alert w">Sais
  ${row('A','Taxi','',fr(c.A))}${row('B','Trip',c.trip,fr(c.B))}${row('C','Contingency 5 %','',fr(c.C))}${row('D','Destination alternate',c.altMin,fr(c.D))}${row('E','Final reserve',45,fr(c.E))}${row('F','Additional',c.addMin||'',fr(c.F))}${row('G','Extra',c.extraMin||'',fr(c.G))}
  ${row('H','Minimum required',c.Hm,fr(c.H),1)}${row('J','Discretionary',c.Jm,fr(c.J))}${row('K','Actual block',c.Km,fr(c.K),1)}${row('L','Estimated burn off',c.Lm,fr(c.L),1)}${row('M','Estimated holding',c.Mm,fr(c.M))}</table>
  <p class="note">Block ${fr(c.Kkg)} kg · burn off ${fr(c.Lkg)} kg</p>${fuelAlerts(l).map(a=>`<div class="alert">${esc(a)}</div>`).join('')}`}
-const TASKS=[['relay','Relais'],['aw','Aeroweb : connexion'],['ex','Extranet école : connexion'],['sofia','SOFIA-Briefing : accès'],['wx','Météo : METAR et TAF'],['doss','Météo : dossier de vol PDF'],['notam','NOTAM et SUP AIP',1],['tech','Tech log et items MEL',1],['vac','Cartes VAC',1]];
+const TASKS=[['relay','Relais'],['aw','Aeroweb : connexion'],['ex','Extranet école : connexion'],['sofia','SOFIA-Briefing : accès'],['wx','Météo : METAR et TAF'],['doss','Météo : dossier de vol PDF'],['notam','NOTAM et SUP AIP',1],['tech','Tech log : plaintes en cours'],['vac','Cartes VAC',1]];
 let task={},awLists=null,awUser='';
 V.data=()=>{const f=S.flight;return `
 <div class="card"><h2>Récupération des données <button class="btn sm" data-a="rundata">Relancer</button></h2>
@@ -249,7 +249,7 @@ ${awLists?`<div class="card"><h2>Dossier de vol Aeroweb <small>un seul pour tout
 ${Object.keys(f.wx||{}).length?`<div class="card"><h2>METAR et TAF <small>${esc(f.wxTime||'')}</small></h2>${[...new Set(f.legs.flatMap(l=>ROLES.map(r=>l[r[0]]).filter(Boolean)))].map(c=>{const w=f.wx[c];return `<div class="check"><span style="width:60px;font-weight:700">${esc(c)}</span><span class="grow fplmsg" style="border:0;background:none;padding:0">${w&&(w.metar||w.taf)?esc([w.metar,w.taf].filter(Boolean).join('\n')).replace(/\n/g,'<br>'):'<span class="pill no">pas de METAR ni de TAF</span>'}</span></div>`}).join('')}</div>`:''}
 <div class="card"><h2>MEL <small>items différés du tech log, un par ligne</small></h2>
  <textarea data-p="flight.mel" placeholder="1/ AP Trim Fail (09/12/2025)&#10;2/ …">${esc(f.mel)}</textarea>
- <p class="note">Saisie manuelle tant que la lecture du tech log n'est pas branchée.</p></div>`};
+ <p class="note">Rempli automatiquement depuis le compte rendu matériel de l'avion. Tu peux corriger à la main.</p></div>`};
 V.mb=()=>{const f=S.flight,p='flight.legs.'+f.cur,a=plane();return `
 <div class="legtabs">${f.legs.map((x,i)=>`<button class="btn sm ${i===f.cur?'on':''}" data-leg="${i}">Leg ${i+1}${x.dep?' · '+esc(x.dep):''}${x.dest?' → '+esc(x.dest):''}</button>`).join('')}</div>
 <div class="card"><h2>Masse et centrage <small>${esc(f.reg||'')} · leg ${f.cur+1}</small></h2>
@@ -392,7 +392,7 @@ async function runData(){task={};const c=S.conn,set=(k,s2,m)=>{task[k]={s:s2,m};
  // Extranet : formulaire de la page d'accueil
  if(!c.exUser||!c.exPass)set('ex','ko','identifiant ou mot de passe manquant (Réglages)');else{set('ex','run','connexion…');
   try{delete jars['extranet.cannes-aviation.com'];await relay(EX);const r=await relay(EX+'index.php',{body:enc({SpecOps:'Login',login:c.exUser,pass:c.exPass,Section:'Go!'}),referer:EX});const t=await r.text();
-   if(/login_box|pas identifi/i.test(t))set('ex','ko','identifiant ou mot de passe refusé');else{set('ex','ok','connecté')}}
+   if(/login_box|pas identifi/i.test(t))set('ex','ko','identifiant ou mot de passe refusé');else{set('ex','ok','connecté');await fetchTech(set)}}
   catch(x){set('ex','ko',x.message)}}
  set('sofia','run','vérification…');
  try{const r=await relay('https://sofia-briefing.aviation-civile.gouv.fr/sofia/pages/homepage.html');set('sofia',r.status===200?'ok':'ko',r.status===200?'site accessible, sans identifiant':'réponse '+r.status)}catch(x){set('sofia','ko',x.message)}}
@@ -421,8 +421,8 @@ async function fetchWx(set){const f=S.flight,codes=[...new Set(f.legs.flatMap(l=
    const q='depart='+l.dep+'&arrivee='+l.dest+'&etapes='+encodeURIComponent(et)+'&fly_level='+encodeURIComponent(sp('fly_level'))+'&domaine='+encodeURIComponent(dom)+'&tcatcag='+encodeURIComponent(sp('tcatcag'))+'&vaavag='+encodeURIComponent(sp('vaavag'));
    captured.aeroweb_parametres_dossier=q;const id=(await(await relay(AW+'recents_add.php?'+q,{referer:AW+'accueil.php'})).text()).trim();
    if(!/^\d+$/.test(id)){captured.aeroweb_recents_add=id.slice(0,3000);throw new Error('Aeroweb a refusé la création : '+id.replace(/<[^>]+>/g,'').slice(0,120))}
-   f.dossier={origine:'auto',id,name:l.dep+'-'+l.dest};save()}
-  if(f.dossier.id){set('doss','run','téléchargement du PDF…');await getDossier();set('doss',f.dossier.pages?'ok':'ko',f.dossier.pages?f.dossier.pages+' pages ('+(f.dossier.name||'dossier')+')':'le site n\'a pas renvoyé de PDF')}
+   f.dossier={origine:'auto',id,name:l.dep+'-'+l.dest,dom};save()}
+  if(f.dossier.id){set('doss','run','téléchargement du PDF…');await getDossier();set('doss',f.dossier.pages?'ok':'ko',f.dossier.pages?f.dossier.pages+' pages ('+(f.dossier.name||'dossier')+(f.dossier.dom?', domaines '+f.dossier.dom:'')+')':'le site n\'a pas renvoyé de PDF')}
   else set('doss','ok','aucun dossier demandé')}
  catch(x){set('doss','ko',x.message)}}
 async function getDossier(){const d=S.flight.dossier;if(!d||!d.id)return;
@@ -433,6 +433,22 @@ async function getDossier(){const d=S.flight.dossier;if(!d||!d.id)return;
  if(tab==='data')render()}
 async function captureMore(){const list=[['aeroweb_js_dossier',AW+'js/dossier_personnalise.js'],['aeroweb_dossier_perso',AW+'dossier_personnalise.php'],['aeroweb_change_domaine',AW+'dossier_personnalise_change_domaine.php?domaine=&fly_level=&tcatcag=&vaavag='],['aeroweb_pre_etablis',AW+'dossiers_pre-etablis.php'],['extranet_eSchedule',EX+'index.php?setAppli=eSchedule'],['extranet_Intranet',EX+'index.php?setAppli=Intranet'],['sofia_home','https://sofia-briefing.aviation-civile.gouv.fr/sofia/pages/homepage.html'],['sofia_cgu','https://sofia-briefing.aviation-civile.gouv.fr/sofia/pages/cgu.html']];
  for(const[k,u]of list){let ph='requete';try{const r=await relay(u);ph='lecture (statut '+r.status+', type '+r.type+')';captured[k]=(await r.text()).slice(0,400000)}catch(x){captured[k]='ERREUR pendant '+ph+' : '+x.message}}}
+// Tech log : compte rendu matériel (CRM) de l'avion du vol, rubrique « Plaintes en cours / Delayed operations »
+const EXIDS={'F-GUVN':21,'F-GUVQ':1,'F-GZMP':170,'F-HBCD':133,'F-HBOX':152,'F-HCAC':26,'F-HCAN':14,'F-HDAI':24,'F-HDAZ':81,'F-HEAR':161,'F-HOVE':163,'F-HSTR':176,'F-HUNI':166,'F-HURI':150};
+function parseCRM(h){const doc=new DOMParser().parseFromString(h,'text/html'),leaf=re=>[...doc.querySelectorAll('td')].find(e=>re.test(e.textContent)&&!e.querySelector('td'));
+ const lines=c=>{const k=c.cloneNode(true);k.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));return k.textContent.split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean)};
+ const head=leaf(/Plaintes en cours/);if(!head)return null;const row=head.parentElement.nextElementSibling;if(!row)return null;
+ const cell=[...row.children].sort((a,b)=>(+b.getAttribute('colspan')||1)-(+a.getAttribute('colspan')||1))[0];
+ const nb=leaf(/COMPTE RENDU MATERIEL/),num=nb&&nb.nextElementSibling?nb.nextElementSibling.textContent.trim():'';
+ return{items:lines(cell).filter(x=>/^\d+\s*\//.test(x)),num}}
+async function fetchTech(set){const f=S.flight;if(!f.reg){set('tech','ko','aucun avion choisi à l\'étape Vol');return}
+ set('tech','run','lecture du compte rendu matériel de '+f.reg+'…');
+ try{const menu=await(await relay(EX+'index.php?setAppli=CRM',{referer:EX})).text();
+  const m=menu.match(new RegExp('ID_Moyen=(\\d+)[^>]*>(?:\\s|<[^>]+>)*'+f.reg));const id=(m&&m[1])||EXIDS[f.reg];if(!id)throw new Error(f.reg+' introuvable dans la liste du CRM');
+  const h=await(await relay(EX+'index.php?Section=CRM&ID_Moyen='+id,{referer:EX+'index.php?setAppli=CRM'})).text();captured.extranet_CRM=h.slice(0,150000);
+  const r=parseCRM(h);if(!r){set('tech','ko','page du CRM non reconnue : utilise « Enregistrer les pages » et envoie le fichier');return}
+  f.mel=r.items.join('\n');f.crmNum=r.num;save();set('tech','ok',(r.items.length?r.items.length+' plainte(s) en cours':'aucune plainte en cours')+(r.num?' · CRM n° '+r.num:'')+' · reprises dans la case MEL de la Cover')}
+ catch(x){set('tech','ko',x.message)}}
 function capturePages(){toast('Enregistrement des pages en cours…');captureMore().then(capturePagesNow)}
 function capturePagesNow(){const clean={};Object.keys(captured).forEach(k=>clean[k]=captured[k]);dl(new Blob([JSON.stringify({date:new Date().toISOString(),pages:clean},null,1)],{type:'application/json'}),'flight-folder-pages.json')}
 async function testConn(){const out=$('#connout');out.innerHTML='<p class="note">Test en cours…</p>';
@@ -536,7 +552,7 @@ async function exportPdf(mode){try{const bytes=await buildPdf();window.__lastPdf
   dl(blob,pdfName());const m=missing();if(m.length)toast('PDF créé. Il manque encore : '+m.slice(0,3).join(', ')+(m.length>3?'…':''))}
  catch(x){if(x.message==='modeles'){go('set');toast('Charge d\'abord les deux modèles PDF de l\'école')}else{console.error(x);toast('Erreur pendant la création du PDF : '+x.message)}}}
 
-refreshHave().then(render);render();window.md5=md5;
+document.getElementById('appv').textContent='v'+APPV;refreshHave().then(render);render();window.md5=md5;
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
