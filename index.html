@@ -84,6 +84,7 @@ table.t input{margin:0;min-height:40px;padding:8px}
 <div id="toast"></div>
 <input type="file" id="f_folder" accept="application/pdf" hidden>
 <input type="file" id="f_fpl" accept="application/pdf" hidden>
+<input type="file" id="f_fuel" accept="application/pdf" hidden>
 <input type="file" id="f_backup" accept="application/json" hidden>
 <script src="pdf-lib.min.js"></script>
 <script>
@@ -96,7 +97,7 @@ table.t input{margin:0;min-height:40px;padding:8px}
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
 const KEY='ff-v2';
-const TABS=[['init','1 · Init'],['legs','2 · Legs & plan de vol'],['docs','3 · Documents & PRM'],['safety','4 · Safety & Décision'],['set','Réglages']];
+const TABS=[['init','1 · Init'],['legs','2 · Legs & plan de vol'],['fuel','Fuel'],['docs','3 · Documents & PRM'],['safety','4 · Safety & Décision'],['set','Réglages']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
 const PILOT_DOCS=['Licence','Medical certificate','Id card / passport / Visa / Vaccine','Documentation'];
@@ -112,11 +113,14 @@ const FLEET={
  'F-HCAN':ac('DA-42','DA42','SDGRY','S','ABAS','A1B2C2D2S1'),'F-HCAC':ac('DA-42W','DA42','SBDFGRY','S','SBAS','A1B2C2D2S1'),'F-HBCD':ac('DA-42W','DA42','SBDFGRY','S','SBAS','A1B2C2D2S1'),
  'F-HURI':ac('DA-42NG','DA42','SBDFGRY','B1','SBAS','A1B2C2D2S1'),'F-HUNI':ac('DA-42NG','DA42','SBDGRY','B1','SBAS','A1B2C2D2S1')};
 
-function newLeg(){return{dep:'',toalt:'',dest:'',alt1:'',alt2:'',ppr:{},boarding:'',eobt:'',ctot:'',fob:'',fplTime:'',speed:'',level:'VFR',route:'',eet:''}}
+function newLeg(){return{dep:'',toalt:'',dest:'',alt1:'',alt2:'',ppr:{},boarding:'',eobt:'',ctot:'',fob:'',fplTime:'',speed:'',level:'VFR',route:'',eet:'',fuel:{trip:'',altMode:'hold',altMin:'',addMin:'',extraMin:''}}}
 function newFlight(){const f={dof:new Date().toISOString().slice(0,10),crew:'2',pax:'0',reg:'',pic:'',deicing:'',bulletin:'',mel:'',legs:[newLeg()],cur:0,acdocs:{},pdocs:{},pnotes:{},imsafe:{},safety:{},r4:{},decision:'',decisionTxt:''};SAFETY.forEach((s,i)=>f.safety[i]=s[1]);return f}
 function defaults(){return{settings:{filedBy:'',phone:'',operator:'CANNESAVIATIONACADEMY',endurance:'0522',speed:'N0120',rules:'V',ftype:'N'},aircraft:JSON.parse(JSON.stringify(FLEET)),cats:{},pics:[],flight:newFlight()}}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.flight)S=defaults();
+const FUEL0={taxi:0.5,cruise:5.2,hold:3.5,approach:1.5,finalRes:4.5,usable:28,kg:3};
+if(!S.settings.fuel)S.settings.fuel=Object.assign({},FUEL0);if(!S.conn)S.conn={relay:'',key:'',awUser:'',awPass:'',exUser:'',exPass:''};
+S.flight.legs.forEach(l=>{if(!l.fuel)l.fuel={trip:'',altMode:'hold',altMin:'',addMin:'',extraMin:''}});
 let tab='init';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -124,8 +128,8 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const DB=new Promise((res,rej)=>{const r=indexedDB.open('ff-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 async function fput(k,v){const db=await DB;return new Promise((res,rej)=>{const t=db.transaction('files','readwrite');t.objectStore('files').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 async function fget(k){const db=await DB;return new Promise((res,rej)=>{const r=db.transaction('files').objectStore('files').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-let have={folder:false,fpl:false};
-async function refreshHave(){try{have.folder=!!(await fget('folder'));have.fpl=!!(await fget('fpl'))}catch(e){}}
+let have={folder:false,fpl:false,fuel:false};
+async function refreshHave(){try{have.folder=!!(await fget('folder'));have.fpl=!!(await fget('fpl'));have.fuel=!!(await fget('fuel'))}catch(e){}}
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -141,8 +145,20 @@ const pob=()=>String((parseInt(S.flight.crew)||0)+(parseInt(S.flight.pax)||0)).p
 function item18(){const a=plane()||{},d=S.flight.dof?S.flight.dof.slice(2).replace(/-/g,''):'';return[`DOF/${d} OPR/${S.settings.operator}${a.gnss?' NAV/'+a.gnss:''}`,a.pbn?`PBN/${a.pbn}`:'']}
 function fplOf(l){const a=plane()||{};return{id:(S.flight.reg||'').replace('-',''),rules:S.settings.rules||'V',ftype:S.settings.ftype||'N',num:'01',type:a.icao||'',wake:'L',a10:a.eq10a||'',b10:a.eq10b||'',dep:l.dep,time:hhmm(l.eobt),speed:(l.speed||S.settings.speed||'').toUpperCase(),level:(l.level||'VFR').toUpperCase(),route:(l.route||'').toUpperCase(),dest:l.dest,eet:hhmm(l.eet),alt1:l.alt1,alt2:l.alt2,i18:item18(),end:S.settings.endurance,pob:pob(),colour:a.colour||'',phone:S.settings.phone,pic:S.flight.pic,filedBy:S.settings.filedBy}}
 function fplMsg(l){const f=fplOf(l);return `(FPL-${f.id}-${f.rules}${f.ftype} -${f.type}/${f.wake}-${f.a10}/${f.b10} -${f.dep}${f.time} -${f.speed}${f.level} ${f.route} -${f.dest}${f.eet} ${f.alt1} ${f.alt2} -${f.i18.join(' ').trim()})`.replace(/ +/g,' ')}
+const num=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)?n:null};
+const r1=x=>Math.round(x*10+1e-9)/10;
+const fr=(n,d)=>n==null?'':n.toFixed(d==null?1:d).replace('.',',');
+// Part-CAT fuel planning : chaque ligne arrondie à 0,1 USG puis additionnée, comme sur la feuille de l'école
+function fuelCalc(l){const P=S.settings.fuel,f=l.fuel||{},trip=num(f.trip);if(trip==null)return null;
+ const A=r1(P.taxi),B=r1(trip/60*P.cruise),C=r1(.05*trip/60*P.cruise);
+ const altMin=f.altMode==='alt'?(num(f.altMin)||0):15,D=r1(f.altMode==='alt'?altMin/60*P.cruise:P.approach);
+ const E=r1(P.finalRes),F=r1((num(f.addMin)||0)/60*P.cruise),G=r1((num(f.extraMin)||0)/60*P.cruise);
+ const H=r1(A+B+C+D+E+F+G),K=num(l.fob),J=K==null?null:r1(K-H),L=r1(A+B+G),M=K==null?null:r1(K-D-E-L);
+ const m=(x,r)=>x==null?null:Math.round(x/r*60),Hm=m(H,P.cruise),Jm=m(J,P.cruise);
+ return{A,B,C,D,E,F,G,H,J,K,L,M,trip,altMin,addMin:num(f.addMin)||0,extraMin:num(f.extraMin)||0,Hm,Jm,Km:K==null?null:Hm+Jm,Lm:Math.round(trip+(num(f.extraMin)||0)+P.taxi/P.cruise*60),Mm:m(M,P.hold),Kkg:K==null?null:K*P.kg,Lkg:(P.taxi+(trip+(num(f.extraMin)||0))/60*P.cruise)*P.kg}}
+function fuelAlerts(l){const c=fuelCalc(l),P=S.settings.fuel,a=[];if(!c)return a;if(c.K==null)a.push('FOB non renseigné');else{if(c.K<c.H-1e-9)a.push(`FOB ${fr(c.K)} USG inférieur au minimum requis ${fr(c.H)} USG`);if(c.K>P.usable+1e-9)a.push(`FOB ${fr(c.K)} USG supérieur au carburant utilisable ${P.usable} USG`)}return a}
 function missing(){const f=S.flight,m=[];if(!f.reg)m.push('immatriculation');if(!f.pic)m.push('commandant de bord');
- f.legs.forEach((l,i)=>{const n='leg '+(i+1)+' : ';if(!/^[A-Z]{4}$/.test(l.dep))m.push(n+'départ');if(!/^[A-Z]{4}$/.test(l.dest))m.push(n+'destination');if(!l.fob)m.push(n+'FOB');if(!l.eobt)m.push(n+'EOBT');if(!l.route)m.push(n+'route');if(!/^\d{4}$/.test(hhmm(l.eet)))m.push(n+'temps estimé (HHMM)')});
+ f.legs.forEach((l,i)=>{const n='leg '+(i+1)+' : ';if(!/^[A-Z]{4}$/.test(l.dep))m.push(n+'départ');if(!/^[A-Z]{4}$/.test(l.dest))m.push(n+'destination');if(!l.fob)m.push(n+'FOB');if(!l.eobt)m.push(n+'EOBT');if(!l.route)m.push(n+'route');if(!/^\d{4}$/.test(hhmm(l.eet)))m.push(n+'temps estimé (HHMM)');if(num((l.fuel||{}).trip)==null)m.push(n+'trip fuel (minutes)')});
  if(plane()&&!plane().colour)m.push('couleur de l\'avion');if(!S.settings.filedBy)m.push('« déposé par » (Réglages)');if(!S.settings.phone)m.push('téléphone (Réglages)');return m}
 
 /* ---------- vues ---------- */
@@ -190,6 +206,21 @@ V.legs=()=>{const f=S.flight,l=cur(),p='flight.legs.'+f.cur;return `
  <p class="note">Heure de départ du plan de vol = EOBT. Endurance ${esc(S.settings.endurance)} et équipements d'urgence : valeurs fixes (Réglages).</p>
  <div class="fplmsg" id="fplmsg"></div></div>`};
 
+V.fuel=()=>{const f=S.flight,l=cur(),p='flight.legs.'+f.cur,P=S.settings.fuel;return `
+<div class="legtabs">${f.legs.map((x,i)=>`<button class="btn sm ${i===f.cur?'on':''}" data-leg="${i}">Leg ${i+1}${x.dep?' · '+esc(x.dep):''}${x.dest?' → '+esc(x.dest):''}</button>`).join('')}</div>
+<div class="card"><h2>Fuel planning <small>Part-CAT, leg ${f.cur+1}</small></h2><div class="grid">
+ ${F('Trip (minutes)',p+'.fuel.trip',{mode:'numeric',req:1})}
+ <label class="f">Dégagement<select data-p="${p}.fuel.altMode" data-r="1"><option value="hold" ${l.fuel.altMode!=='alt'?'selected':''}>15 min d'attente (${fr(P.approach)} USG)</option><option value="alt" ${l.fuel.altMode==='alt'?'selected':''}>Aérodrome de dégagement</option></select></label>
+ ${l.fuel.altMode==='alt'?F('Dégagement (minutes)',p+'.fuel.altMin',{mode:'numeric'}):''}
+ ${F('Additional (minutes)',p+'.fuel.addMin',{mode:'numeric'})}${F('Extra (minutes)',p+'.fuel.extraMin',{mode:'numeric'})}${F('FOB / block fuel (USG)',p+'.fob',{mode:'decimal',req:1})}</div>
+ <div id="fuelout" style="margin-top:14px"></div>
+ <p class="note">Croisière ${fr(P.cruise)} USG/h · attente ${fr(P.hold)} USG/h · taxi ${fr(P.taxi)} USG · réserve finale 45 min = ${fr(P.finalRes)} USG · utilisable ${P.usable} USG. Valeurs modifiables dans Réglages.</p></div>`};
+function fuelHtml(l){const c=fuelCalc(l);if(!c)return '<div class="alert w">Saisis le trip en minutes pour lancer le calcul.</div>';
+ const row=(k,lab,min,usg,b)=>`<tr><td class="l">${k}</td><td>${lab}</td><td style="text-align:right">${min==null?'':min}</td><td style="text-align:right;font-weight:${b?700:400}">${usg}</td></tr>`;
+ return `<table class="t"><tr><th></th><th></th><th style="text-align:right">min</th><th style="text-align:right">USG</th></tr>
+ ${row('A','Taxi','',fr(c.A))}${row('B','Trip',c.trip,fr(c.B))}${row('C','Contingency 5 %','',fr(c.C))}${row('D','Destination alternate',c.altMin,fr(c.D))}${row('E','Final reserve',45,fr(c.E))}${row('F','Additional',c.addMin||'',fr(c.F))}${row('G','Extra',c.extraMin||'',fr(c.G))}
+ ${row('H','Minimum required',c.Hm,fr(c.H),1)}${row('J','Discretionary',c.Jm,fr(c.J))}${row('K','Actual block',c.Km,fr(c.K),1)}${row('L','Estimated burn off',c.Lm,fr(c.L),1)}${row('M','Estimated holding',c.Mm,fr(c.M))}</table>
+ <p class="note">Block ${fr(c.Kkg)} kg · burn off ${fr(c.Lkg)} kg</p>${fuelAlerts(l).map(a=>`<div class="alert">${esc(a)}</div>`).join('')}`}
 V.docs=()=>{const f=S.flight;return `
 <div class="card"><h2>Aircraft documents <button class="btn sm" data-a="alldocs">Tout cocher</button></h2>
  ${AC_DOCS.map((d,i)=>`<label class="check"><input type="checkbox" data-p="flight.acdocs.${i}" ${f.acdocs[i]?'checked':''}><span class="grow">${d}</span></label>`).join('')}</div>
@@ -213,10 +244,18 @@ V.set=()=>`
 <div class="card"><h2>Modèles PDF de l'école <small>stockés sur cet appareil uniquement</small></h2>
  <div class="check"><span class="grow">Flight Planning Folder v2.0 <small>(17 pages)</small></span><span class="pill ${have.folder?'ok':'no'}">${have.folder?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_folder">Choisir</button></div>
  <div class="check"><span class="grow">Formulaire de plan de vol <small>(ICAO FPL, cerfa 14806)</small></span><span class="pill ${have.fpl?'ok':'no'}">${have.fpl?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_fpl">Choisir</button></div>
+ <div class="check"><span class="grow">Part-CAT Fuel Planning DA40 <small>(v4.0, 1 page)</small></span><span class="pill ${have.fuel?'ok':'no'}">${have.fuel?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_fuel">Choisir</button></div>
  <p class="note">Ces documents appartiennent à l'école : ils ne sont pas publiés sur GitHub, l'app les garde en local.</p></div>
 <div class="card"><h2>Valeurs permanentes du plan de vol</h2><div class="grid w">
  ${F('Déposé par','settings.filedBy')}${F('Téléphone (remarques)','settings.phone',{mode:'tel'})}${F('Operator (OPR/)','settings.operator',{up:1})}
  ${F('Endurance (HHMM)','settings.endurance',{mode:'numeric',max:4})}${F('Vitesse par défaut','settings.speed',{up:1,max:5})}</div></div>
+<div class="card"><h2>Paramètres fuel <small>DA40 D</small></h2><div class="grid">
+ ${[['taxi','Taxi (USG)'],['cruise','Croisière (USG/h)'],['hold','Attente (USG/h)'],['approach','15 min / approche (USG)'],['finalRes','Réserve finale 45 min (USG)'],['usable','Utilisable (USG)'],['kg','kg par USG']].map(x=>F(x[1],'settings.fuel.'+x[0],{mode:'decimal'})).join('')}</div></div>
+<div class="card"><h2>Connexions <small>identifiants conservés sur cet appareil uniquement</small></h2>
+ <div class="grid w">${F('Adresse du relais','conn.relay',{ph:'https://flight-folder-relay.xxx.workers.dev'})}${F('Clé du relais','conn.key',{type:'password'})}</div>
+ <div class="grid w" style="margin-top:12px">${F('Aeroweb — identifiant','conn.awUser')}${F('Aeroweb — mot de passe','conn.awPass',{type:'password'})}${F('Extranet école — identifiant','conn.exUser')}${F('Extranet école — mot de passe','conn.exPass',{type:'password'})}</div>
+ <div class="row" style="margin-top:12px"><button class="btn sm pri" data-a="testconn">Tester le relais</button></div><div id="connout"></div>
+ <p class="note">Le relais est un petit serveur à toi (voir le guide fourni). Cette version vérifie que le relais atteint les trois sites ; la récupération automatique des données s'y branchera ensuite. SOFIA-Briefing ne demande pas d'identifiant.</p></div>
 <div class="card"><h2>Flotte</h2><table class="t"><tr><th>Immat.</th><th>Type OACI</th><th>10a</th><th>10b</th><th>GNSS</th><th>PBN</th></tr>
  ${Object.keys(S.aircraft).sort().map(r=>`<tr><td class="l">${r}</td>${['icao','eq10a','eq10b','gnss','pbn'].map(k=>`<td><input class="up" data-p="aircraft.${r}.${k}" value="${esc(S.aircraft[r][k])}"></td>`).join('')}</tr>`).join('')}</table>
  <div class="row" style="margin-top:10px"><input id="newreg" class="up" style="max-width:160px;margin:0" placeholder="F-XXXX"><button class="btn sm" data-a="addac">Ajouter un avion</button></div></div>
@@ -226,13 +265,14 @@ function render(){const y=scrollY;const m=missing();
  $('#nav').innerHTML=TABS.map(t=>`<button data-tab="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}${t[0]==='set'&&(!have.folder||!have.fpl)?'<span class="dot todo"></span>':''}</button>`).join('');
  $('#main').innerHTML=V[tab]();live();scrollTo(0,y)}
 function live(){const f=S.flight;$('#sub').textContent=[f.reg,f.dof?f.dof.split('-').reverse().join('/'):'',f.legs.map(l=>(l.dep||'????')+'→'+(l.dest||'????')).join(' · ')].filter(Boolean).join('  ·  ');
- const e=$('#fplmsg');if(e)e.textContent=fplMsg(cur())}
+ const e=$('#fplmsg');if(e)e.textContent=fplMsg(cur());const fo=$('#fuelout');if(fo)fo.innerHTML=fuelHtml(cur())}
 
 /* ---------- événements ---------- */
 document.addEventListener('input',e=>{const el=e.target;
  if(el.dataset.cat!==undefined&&el.dataset.cat){S.cats[el.dataset.cat]=el.value.toUpperCase();save();return}
  const p=el.dataset.p;if(!p)return;let v=el.type==='checkbox'?el.checked:el.value;if(el.classList.contains('up'))v=v.toUpperCase();set(p,v);save();live()});
-document.addEventListener('change',e=>{const el=e.target;if(el.dataset.p==='flight.pic'){const v=el.value.trim();if(v&&!S.pics.includes(v)){S.pics.unshift(v);S.pics=S.pics.slice(0,12);save()}}
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset.p&&el.dataset.p.startsWith('settings.fuel.')){const v=num(el.value);set(el.dataset.p,v==null?FUEL0[el.dataset.p.split('.')[2]]:v);save();render();return}
+ if(el.dataset.p==='flight.pic'){const v=el.value.trim();if(v&&!S.pics.includes(v)){S.pics.unshift(v);S.pics=S.pics.slice(0,12);save()}}
  if(el.dataset.r||el.type==='checkbox')render()});
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const f=S.flight;
  if(b.dataset.tab){tab=b.dataset.tab;render();scrollTo(0,0);return}
@@ -247,6 +287,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(a==='allno'){IMSAFE.forEach((d,i)=>f.imsafe[i]='N')}
  else if(a==='pick_folder'){$('#f_folder').click();return}
  else if(a==='pick_fpl'){$('#f_fpl').click();return}
+ else if(a==='pick_fuel'){$('#f_fuel').click();return}
+ else if(a==='testconn'){testConn();return}
  else if(a==='addac'){const r=($('#newreg').value||'').toUpperCase().trim();if(/^[A-Z]-?[A-Z0-9]{3,5}$/.test(r)&&!S.aircraft[r])S.aircraft[r]=ac('','DA40','','','ABAS','');else{toast('Immatriculation invalide ou déjà présente');return}}
  else if(a==='backup'){dl(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),'flight-folder-donnees.json');return}
  else if(a==='restore'){$('#f_backup').click();return}
@@ -258,14 +300,30 @@ async function loadTpl(input,key,pages){const file=input.files[0];input.value=''
   await fput(key,buf);await refreshHave();render();toast('Modèle enregistré sur cet appareil')}catch(x){toast('PDF illisible')}}
 $('#f_folder').addEventListener('change',e=>loadTpl(e.target,'folder',17));
 $('#f_fpl').addEventListener('change',e=>loadTpl(e.target,'fpl',1));
+$('#f_fuel').addEventListener('change',e=>loadTpl(e.target,'fuel',1));
 $('#f_backup').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d&&d.flight&&d.aircraft){S=d;save();render();toast('Données restaurées')}else toast('Fichier non reconnu')}catch(x){toast('Fichier illisible')}};r.readAsText(file)});
 function dl(blob,name){const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+
+/* ---------- relais : requêtes vers les sites, avec conservation des cookies par site ---------- */
+const jars={};
+async function relay(url,o={}){const c=S.conn;if(!c.relay||!c.key)throw new Error('relais non configuré');
+ const host=new URL(url).host,h={'X-Relay-Key':c.key};if(jars[host])h['X-Relay-Cookie']=Object.entries(jars[host]).map(([k,v])=>k+'='+v).join('; ');
+ if(o.body){h['X-Relay-Content-Type']=o.type||'application/x-www-form-urlencoded'}if(o.referer)h['X-Relay-Referer']=o.referer;
+ const r=await fetch(c.relay.replace(/\/+$/,'')+'/?u='+encodeURIComponent(url),{method:o.body?'POST':'GET',headers:h,body:o.body});
+ const sc=r.headers.get('X-Relay-Set-Cookie');if(sc){jars[host]=jars[host]||{};JSON.parse(sc).forEach(kv=>{const i=kv.indexOf('=');jars[host][kv.slice(0,i)]=kv.slice(i+1)})}
+ const status=+(r.headers.get('X-Relay-Status')||r.status),loc=r.headers.get('X-Relay-Location');
+ if(loc&&status>=300&&status<400&&(o.hops||0)<6)return relay(loc,{hops:(o.hops||0)+1,referer:url});
+ return{status,url,type:r.headers.get('Content-Type')||'',text:()=>r.text(),bytes:()=>r.arrayBuffer(),error:r.status===401||r.status===403?await r.clone().json().catch(()=>null):null}}
+async function testConn(){const out=$('#connout');out.innerHTML='<p class="note">Test en cours…</p>';
+ const sites=[['Aeroweb','https://aviation.meteo.fr/login.php'],['SOFIA-Briefing','https://sofia-briefing.aviation-civile.gouv.fr/'],['Extranet école','https://extranet.cannes-aviation.com/']];let html='';
+ for(const[n,u]of sites){try{const r=await relay(u);html+=`<div class="alert ${r.status===200?'g':'w'}">${n} : ${r.error?esc(r.error.error):'réponse '+r.status}</div>`}catch(x){html+=`<div class="alert">${n} : ${esc(x.message==='Failed to fetch'?'relais injoignable (adresse incorrecte ?)':x.message)}</div>`}}
+ out.innerHTML=html}
 
 /* =====================================================================
    Génération du PDF : on écrit sur les pages originales.
    Coordonnées en points, y mesuré depuis le haut de la page.
    ===================================================================== */
-const INK=[0.05,0.16,0.55],BLACK=[0,0,0],RED=[0.9,0.22,0.2],GREEN=[0.1,0.55,0.3];
+const INK=[0,0,0],BLACK=[0,0,0],RED=[0.9,0.22,0.2],GREEN=[0.1,0.55,0.3];
 const clean=s=>String(s==null?'':s).replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/\u2192/g,'->').replace(/[^\x20-\x7e\xa0-\xff]/g,'');
 function pen(page,font,bold){const H=page.getHeight(),{rgb}=PDFLib;const col=c=>rgb(c[0],c[1],c[2]);
  const T={
@@ -279,6 +337,7 @@ function pen(page,font,bold){const H=page.getHeight(),{rgb}=PDFLib;const col=c=>
   tick(x,y,c){page.drawLine({start:{x,y:H-y+3},end:{x:x+2.6,y:H-y},thickness:1.5,color:col(c||GREEN)});page.drawLine({start:{x:x+2.6,y:H-y},end:{x:x+8,y:H-y+8},thickness:1.5,color:col(c||GREEN)})},
   ring(cx,cy,c){page.drawEllipse({x:cx,y:H-cy,xScale:7,yScale:8.5,borderColor:col(c),borderWidth:1.4})},
   dot(x,y,r,c){page.drawCircle({x,y:H-y,size:r,color:col(c)})},
+  line(x0,y0,x1,y1){page.drawLine({start:{x:x0,y:H-y0},end:{x:x1,y:H-y1},thickness:1,color:col(BLACK)})},
   cross(x0,y0,x1,y1){page.drawLine({start:{x:x0,y:H-y0},end:{x:x1,y:H-y1},thickness:1.3,color:col(BLACK)});page.drawLine({start:{x:x0,y:H-y1},end:{x:x1,y:H-y0},thickness:1.3,color:col(BLACK)})},
   wrap(s,o){const lines=[];String(s||'').split('\n').forEach(par=>{let cur='';clean(par).split(/\s+/).forEach(w=>{const t=cur?cur+' '+w:w;if(font.widthOfTextAtSize(t,o.size)>o.w&&cur){lines.push(cur);cur=w}else cur=t});lines.push(cur)});
    lines.slice(0,o.max||99).forEach((ln,i)=>page.drawText(ln,{x:o.x,y:H-o.y-i*(o.lh||o.size*1.25),size:o.size,font,color:col(o.color||INK)}));return lines.length}
@@ -318,6 +377,13 @@ function drawFpl(T,l){const p=fplOf(l),B=(s,x0,x1,n,y)=>T.boxes(s,x0,x1,n,y,12),
  B('00',94.8,130.8,2,698.5);
  K(p.colour,{x:99,y:730.5,maxW:460});K(p.phone,{x:99,y:757.5,maxW:420});K(p.pic,{x:99,y:784.5,maxW:355});K(p.filedBy,{x:34,y:815,maxW:160})}
 
+function drawFuel(T,l,n){const c=fuelCalc(l),P=S.settings.fuel;T.text('LEG '+n,{x:330,y:188,size:16,bold:true});if(!c)return;
+ const M=(v,y)=>T.text(v==null?'':String(v),{x0:320,x1:377,y,size:10}),U=(v,y,b)=>T.text(fr(v),{x0:378,x1:435,y,size:10,bold:b});
+ M(c.trip,286);U(c.B,286);U(c.C,312);M(l.fuel.altMode==='alt'?c.altMin:"15' hold",356);U(c.D,356);
+ if(Math.abs(c.E-3)>1e-9){T.line(389,397,421,397);T.text(fr(c.E),{x:439,y:401,size:10,bold:true})}   // valeur imprimée 3 / 3,5 corrigée à la main
+ M(c.addMin,427);U(c.F,427);M(c.extraMin,464);U(c.G,464);
+ M(c.Hm,502);U(c.H,502,true);M(c.Jm,528);U(c.J,528);M(c.Km,554);U(c.K,554,true);M(c.Lm,580);U(c.L,580,true);M(c.Mm,602);U(c.M,602);
+ T.text(fr(c.Kkg),{x0:462,x1:516,y:549,size:11});T.text(fr(c.Lkg),{x0:462,x1:516,y:580,size:11})}
 async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
  const fb=await fget('folder'),pb=await fget('fpl');if(!fb||!pb)throw new Error('modeles');
  const tpl=await PDFDocument.load(fb,{ignoreEncryption:true}),fp=await PDFDocument.load(pb,{ignoreEncryption:true}),out=await PDFDocument.create();
@@ -326,7 +392,10 @@ async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
  const f=S.flight;
  for(const l of f.legs)drawCover(await add(tpl,0),l);          // une Cover par leg
  drawDocs(await add(tpl,1));
- for(let i=2;i<=12;i++)await add(tpl,i);                        // Weather … Performances : étapes suivantes
+ const fu=await fget('fuel'),fuDoc=fu?await PDFDocument.load(fu,{ignoreEncryption:true}):null;
+ for(let i=2;i<=9;i++)await add(tpl,i);                         // Weather … Route details : étapes suivantes
+ if(fuDoc){let n=1;for(const l of f.legs)drawFuel(await add(fuDoc,0),l,n++)}   // une feuille fuel par leg, avant la page FUEL PLANNING
+ for(let i=10;i<=12;i++)await add(tpl,i);
  await add(tpl,13);                                             // intercalaire ICAO FLIGHT PLAN
  for(const l of f.legs)drawFpl(await add(fp,0),l);              // un plan de vol par leg
  drawSafety(await add(tpl,14));
