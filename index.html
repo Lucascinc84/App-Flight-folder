@@ -134,8 +134,8 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='25';
-const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
+const KEY='ff-v2',APPV='26';
+const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
 const PILOT_DOCS=['Licence','Medical certificate','Id card / passport / Visa / Vaccine','Documentation'];
@@ -172,7 +172,7 @@ async function fput(k,v){const db=await DB;return new Promise((res,rej)=>{const 
 async function fdel(k){const db=await DB;return new Promise((res,rej)=>{const t=db.transaction('files','readwrite');t.objectStore('files').delete(k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 async function fget(k){const db=await DB;return new Promise((res,rej)=>{const r=db.transaction('files').objectStore('files').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 let have={folder:false,fpl:false,fuel:false};
-async function refreshHave(){try{have.folder=!!(await fget('folder'));have.fpl=!!(await fget('fpl'));have.fuel=!!(await fget('fuel'));have.mb=!!(await fget('mb'));have.mbx=!!(await fget('mbxlsx'));for(const c of Object.keys(S.vac||{})){const t=await fget('vactxt_'+c).catch(()=>null);if(t)S.vac[c].kinds=vacKinds(JSON.parse(t))}have.mbimg={};for(let i=0;i<S.flight.legs.length;i++)have.mbimg[i]=!!(await fget('mbimg'+i))}catch(e){}}
+async function refreshHave(){try{have.folder=!!(await fget('folder'));have.fpl=!!(await fget('fpl'));have.fuel=!!(await fget('fuel'));have.mb=!!(await fget('mb'));have.mbx=!!(await fget('mbxlsx'));await adFillAll(false).catch(()=>{});for(const c of Object.keys(S.vac||{})){const t=await fget('vactxt_'+c).catch(()=>null);if(t)S.vac[c].kinds=vacKinds(JSON.parse(t))}have.mbimg={};for(let i=0;i<S.flight.legs.length;i++)have.mbimg[i]=!!(await fget('mbimg'+i))}catch(e){}}
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -317,7 +317,7 @@ function mbHtml(l){const m=mbCalc(l);if(!m)return '<div class="alert w">Il faut 
  ${pt(m.tocg,m.tom,'#34d399','T/O')}${pt(m.lcg,m.lm,'#60a5fa','LDG')}</svg>
  <div class="row"><span class="pill">Vr ${m.vr} KIAS</span><span class="pill">Vref ${m.vref} KIAS</span><span class="pill ${m.al.length?'no':'ok'}">${m.al.length?'hors limites':'dans l\'enveloppe'}</span></div>
  ${m.al.map(a=>`<div class="alert">${esc(a)}</div>`).join('')}`}
-V.export=()=>`${statusCard()}<div class="card"><h2>Dossier PDF</h2><p class="note" style="margin:0 0 12px">Le PDF reprend les pages de l'école : Cover et plan de vol par leg, Documents, feuille fuel, Safety, décision. Les feuilles Mass &amp; Balance sont remplies par leg. Les cartes VAC suivent chaque page Route details. Les pages NOTAM, performances et le texte des route details sortent encore vierges.</p>
+V.export=()=>`${statusCard()}<div class="card"><h2>Dossier PDF</h2><p class="note" style="margin:0 0 12px">Le PDF reprend les pages de l'école : Cover et plan de vol par leg, Documents, feuille fuel, Safety, décision. Les feuilles Mass &amp; Balance sont remplies par leg. Les pages Route details et Weather sont remplies à partir des VAC, et suivies des cartes. Les pages NOTAM et performances sortent encore vierges.</p>
  <div class="row"><button class="btn" data-a="download">Télécharger le PDF</button><button class="btn gold" data-a="share">Partager / GoodNotes</button></div></div>`;
 V.docs=()=>{const f=S.flight;return `
 <div class="card"><h2>Aircraft documents <button class="btn sm" data-a="alldocs">Tout cocher</button></h2>
@@ -361,7 +361,7 @@ V.set=()=>`<div class="row" style="margin-bottom:12px"><button class="btn sm" da
  <div class="row" style="margin-top:10px"><input id="newreg" class="up" style="max-width:160px;margin:0" placeholder="F-XXXX"><button class="btn sm" data-a="addac">Ajouter un avion</button></div></div>
 <div class="card"><h2>Sauvegarde</h2><div class="row"><button class="btn sm" data-a="backup">Exporter mes données</button><button class="btn sm" data-a="restore">Restaurer</button></div></div>`;
 
-const stepDone={init:()=>S.flight.reg&&S.flight.pic&&S.flight.dof,legs:()=>S.flight.legs.every(l=>/^[A-Z]{4}$/.test(l.dep)&&/^[A-Z]{4}$/.test(l.dest)&&l.eobt&&l.route&&/^\d{4}$/.test(hhmm(l.eet))),data:()=>task.relay&&task.relay.s==='ok',fuel:()=>S.flight.legs.every(l=>{const c=fuelCalc(l);return c&&c.K!=null&&!fuelAlerts(l).length}),mb:()=>S.flight.legs.every(l=>{const m=mbCalc(l);return m&&!m.al.length}),docs:()=>IMSAFE.every((x,i)=>S.flight.imsafe[i]==='N'),safety:()=>!!S.flight.decision,export:()=>false};
+const stepDone={init:()=>S.flight.reg&&S.flight.pic&&S.flight.dof,legs:()=>S.flight.legs.every(l=>/^[A-Z]{4}$/.test(l.dep)&&/^[A-Z]{4}$/.test(l.dest)&&l.eobt&&l.route&&/^\d{4}$/.test(hhmm(l.eet))),data:()=>task.relay&&task.relay.s==='ok',ad:()=>flightIcaos().length>0&&flightIcaos().every(c=>(S.flight.ad||{})[c]),fuel:()=>S.flight.legs.every(l=>{const c=fuelCalc(l);return c&&c.K!=null&&!fuelAlerts(l).length}),mb:()=>S.flight.legs.every(l=>{const m=mbCalc(l);return m&&!m.al.length}),docs:()=>IMSAFE.every((x,i)=>S.flight.imsafe[i]==='N'),safety:()=>!!S.flight.decision,export:()=>false};
 function render(){const y=scrollY,i=STEPS.findIndex(t=>t[0]===tab);
  $('#nav').innerHTML=tab==='set'?'<button class="on">Réglages</button>':STEPS.map((t,k)=>`<button data-tab="${t[0]}" class="${tab===t[0]?'on':''} ${stepDone[t[0]]()?'done':''}"><span class="n">${stepDone[t[0]]()&&tab!==t[0]?'✓':k+1}</span>${t[1]}</button>`).join('');
  $('#main').innerHTML=V[tab]();
@@ -377,7 +377,9 @@ function live(){const f=S.flight;$('#sub').textContent=[f.reg,f.dof?f.dof.split(
 document.addEventListener('input',e=>{const el=e.target;
  if(el.dataset.cat!==undefined&&el.dataset.cat){S.cats[el.dataset.cat]=el.value.toUpperCase();save();return}
  const p=el.dataset.p;if(!p)return;let v=el.type==='checkbox'?el.checked:el.value;if(el.classList.contains('up'))v=v.toUpperCase();set(p,v);save();live()});
-document.addEventListener('change',e=>{const el=e.target;if(el.dataset.doss!==undefined){const v=el.value,f=S.flight;if(v==='auto'){f.dossier={origine:'auto'};save();runData();return}if(!v){f.dossier={origine:'none'};save();render();return}const[o,id]=v.split('|'),d=awLists.find(x=>x.id===id&&x.origine===o);f.dossier={id,origine:o,name:d?d.name:''};save();getDossier().then(()=>toast(f.dossier.pages?'Dossier météo : '+f.dossier.pages+' pages':'Le site n\'a pas renvoyé de PDF'));return}
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset.proc){const[n,k]=el.dataset.proc.split('|'),l=S.flight.legs[+n];l.proc=l.proc||{};l.proc[k]=el.value.toUpperCase().trim();procSet(l,k);save();render();return}
+ if(el.dataset.p&&/^flight\.ad\.[A-Z]{4}\./.test(el.dataset.p)){const c=el.dataset.p.split('.')[2];if(S.flight.ad&&S.flight.ad[c]){S.flight.ad[c].edited=true;save()}}
+if(el.dataset.doss!==undefined){const v=el.value,f=S.flight;if(v==='auto'){f.dossier={origine:'auto'};save();runData();return}if(!v){f.dossier={origine:'none'};save();render();return}const[o,id]=v.split('|'),d=awLists.find(x=>x.id===id&&x.origine===o);f.dossier={id,origine:o,name:d?d.name:''};save();getDossier().then(()=>toast(f.dossier.pages?'Dossier météo : '+f.dossier.pages+' pages':'Le site n\'a pas renvoyé de PDF'));return}
  if(el.dataset.p&&el.dataset.p.startsWith('settings.fuel.')){const v=num(el.value);set(el.dataset.p,v==null?FUEL0[el.dataset.p.split('.')[2]]:v);save();render();return}
  if(el.dataset.p==='flight.pic'){const v=el.value.trim();if(v&&!S.pics.includes(v)){S.pics.unshift(v);S.pics=S.pics.slice(0,12);save()}}
  if(el.dataset.r||el.type==='checkbox')render()});
@@ -407,6 +409,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(a==='rundata'){runData();return}
  else if(a==='runtech'){runTech();return}
  else if(a==='runvac'){runVac(true);return}
+ else if(a==='adfill'){adFill(b.dataset.icao,true).then(r=>{render();toast(r?'Fiche relue dans la VAC':'VAC non téléchargée')});return}
  else if(a==='vacpg'){const v=S.vac[b.dataset.icao],i=+b.dataset.i;v.force=v.force||{};v.force[i]=!vacPages(b.dataset.icao,altOnly(b.dataset.icao)).includes(i)}
  else if(a==='openvac'){openVac(b.dataset.icao);return}
  else if(a==='pickvac'){vacPick=b.dataset.icao;$('#f_vac').click();return}
@@ -449,7 +452,7 @@ function vacKinds(texts){const U=texts.map(t=>t.toUpperCase()),isTxt=u=>/\bTXT\s
 async function vacStore(icao,buf,cycle){const u=new Uint8Array(buf);if(String.fromCharCode(u[0],u[1],u[2],u[3])!=='%PDF')throw new Error('pas un PDF');
  await fput('vac_'+icao,buf);const lib=await pdfjs(),doc=await lib.getDocument({data:u.slice()}).promise,texts=[];
  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),tc=await pg.getTextContent();texts.push(tc.items.map(x=>x.str).join(' ').replace(/\s+/g,' '))}
- await fput('vactxt_'+icao,JSON.stringify(texts));S.vac=S.vac||{};S.vac[icao]={cycle,pages:doc.numPages,kinds:vacKinds(texts)};save();return S.vac[icao]}
+ await fput('vactxt_'+icao,JSON.stringify(texts));S.vac=S.vac||{};S.vac[icao]={cycle,pages:doc.numPages,kinds:vacKinds(texts)};save();if(flightIcaos().includes(icao))await adFill(icao,!((S.flight.ad||{})[icao]||{}).edited).catch(()=>{});return S.vac[icao]}
 async function fetchVac(set,force){const codes=flightIcaos();if(!codes.length){set('vac','idle','aucun aérodrome saisi');return}S.vac=S.vac||{};const cur=cyc(airac()),bad=[];let done=0;
  for(const c of codes){set('vac','run',`téléchargement ${c} (${++done}/${codes.length})…`);
   if(!force&&S.vac[c]&&S.vac[c].cycle===cur&&await fget('vac_'+c))continue;let ok=false,err='';
@@ -462,6 +465,74 @@ let vacPick='';
 // pages de cartes à placer dans le dossier : tout pour départ et arrivée, APP + ATT seulement pour les dégagements (pas de cartes sol)
 function vacPages(icao,alt){const v=(S.vac||{})[icao];if(!v)return[];const F=v.force||{};return v.kinds.map((k,i)=>i).filter(i=>F[i]!=null?F[i]:i<(alt?2:3))}   // par défaut : pages 1, 2, 3 pour départ et arrivée ; pages 1, 2 pour les dégagements
 const altOnly=c=>!S.flight.legs.some(l=>l.dep===c||l.dest===c);
+// ---- Lecture du texte des pages TXT de la VAC (bilingue) : on ne garde que l'anglais ----
+const VAC_HEADS=[['cond',/AD operating conditions\s+Conditions d.utilisation de l.AD/i],['haz',/Air navigation hazards\s+Dangers [aà] la navigation a[ée]rienne/i],
+ ['proc',/Procedures and special instructions\s+Proc[ée]dures et consignes particuli[èe]res/i],['noise',/Noise abatement procedures?\s+Proc[ée]dures? (?:de )?moindre bruit/i],
+ ['circ',/Circling limitations[^.]{0,40}?Restrictions des tours de piste/i],['pts',/Position of ACFT and HEL report\s+Positions des points de report/i],
+ ['arr',/(?:Incoming Flights|Arrivals)\s+Arriv[ée]es/i],['arr',/Arrival(?: and transit)? procedures\s+Proc[ée]dures d.arriv[ée]e(?: et de transit)?/i],
+ ['dep',/(?:Outgoing flights|Departures)\s+D[ée]parts/i],['dep',/Departure procedures\s+Proc[ée]dures de d[ée]part/i],
+ ['svfr',/Special VFR\s+VFR Sp[ée]cial/i],['night',/Night VFR\s+VFR de nuit/i],['equip',/AD equipment\s+Equipement AD/i],
+ ['radiohead',/Special radiocommunication instructions\s+Consignes particuli[èe]res de radiocommunication/i],['radio',/Radiocommunication failure\s*:?\s+Panne de radiocommunication\s*:?/i],
+ ['transit',/Transit\s+Transit\b/],['misc',/Informations diverses\s*\/\s*Miscellaneous/i],['top',/Consignes particuli[èe]res\s*\/\s*Special instructions/i]];
+const FR_W=/(?:^|[\s('"«-])(?:le|la|les|des|du|de|un|une|est|sont|et|au|aux|pour|sur|dans|par|avec|ne|pas|que|qui|ou|en|vers|puis|dès|avant|après|sauf|hors|voir|selon|sans|entre|lors|piste|doit|doivent|cause|depuis|jusqu|sous|suivre|virage|monter|uniquement|obligatoire|interdit|interdite|interdits|MTO|circuit de|se|ce|cette|ces|leur|où|afficher|transpondeur|poursuivre|contacter|utiliser|respecter|rejoindre|effectuer|atterrir|visi|plafond|cheminement|voltige|voir)(?=$|[\s,.;:)'"»-])/gi;
+const EN_W=/(?:^|[\s('"“-])(?:the|of|and|to|is|are|with|for|on|at|by|from|must|shall|only|be|not|or|in|then|after|before|until|see|when|if|due|may|should|this|that|their|which|up|down|turn|climb|follow|avoid|within|without|between|during|unless|except|outside|inside|available|prohibited|mandatory|meteorological|use|usable)(?=$|[\s,.;:)'"”-])/gi;
+function vacLang(s){const fr=(s.match(FR_W)||[]).length+(s.match(/[éèêàùçôîûœ]|[dlnsDLNS][’'][a-zéèA-Z]/g)||[]).length*1.5,en=(s.match(EN_W)||[]).length;return fr>en?'fr':en>fr?'en':'?'}
+// découpe en phrases puis ne garde que les phrases anglaises (et, pour les lignes neutres, la première occurrence)
+function vacEnglish(t){const seen=new Set(),out=[];t=t.replace(/←/g,' ').replace(/\s+/g,' ').trim();
+ t.split(/(?<=[.;])\s+(?=[-•–A-ZÀ-Ý0-9"«“(])|(?<=:)\s+(?=[A-ZÀ-Ý(])|(?<=\))\s+(?=[A-ZÀ-Ý(])|\s+(?=[•])|\s+(?=- [A-ZÀ-Ý0-9])/).forEach(s=>{s=s.trim();if(!s)return;const l=vacLang(s);if(l==='fr')return;
+  const k=s.toLowerCase().replace(/[^a-z0-9]/g,'').replace(/(\d)(?=\d)/g,'$1');if(l==='?'){if(seen.has(k))return;if(/^(?:Minima MTO|Arriv[ée]e|D[ée]part|Piste)\b/.test(s))return}seen.add(k);out.push(s)});
+ // un intitulé terminé par « : » est rattaché à la phrase qui le suit
+ const mg=[];out.forEach(s=>{const p=mg[mg.length-1];if(p&&/:$/.test(p))mg[mg.length-1]=p+' '+s;else mg.push(s)});return mg.filter(s=>!/:$/.test(s)||s.length>40)}
+function vacParse(texts,icao){const pages=texts.filter(t=>new RegExp('AD\\s*2\\s*'+icao+'\\s*TXT','i').test(t)||/\bTXT\s*0?\d/.test(t)&&/©/.test(t));if(!pages.length)return null;
+ // nom de l'aérodrome en tête de chaque page et pied de page retirés
+ const w0=pages.map(p=>p.trim().split(' '));let n=0;while(pages.length>1&&n<6&&w0.every(w=>w[n]&&w[n]===w0[0][n]&&w[n]===w[n].toUpperCase()))n++;
+ const full=pages.map((p,i)=>w0[i].slice(n).join(' ').replace(/\s*(?:AMDT \d\d\/\d\d\s*)?©[^©]*$/,'')).join(' ');
+ const hits=[];VAC_HEADS.forEach(([k,re])=>{const g=new RegExp(re.source,re.flags.includes('g')?re.flags:re.flags+'g');let m;while((m=g.exec(full)))hits.push({k,i:m.index,e:m.index+m[0].length})});hits.sort((a,b)=>a.i-b.i);
+ const sec={};hits.forEach((h,j)=>{const nx=hits[j+1];const body=full.slice(h.e,nx?nx.i:full.length);sec[h.k]=(sec[h.k]?sec[h.k]+' ':'')+body});
+ const en=k=>sec[k]?vacEnglish(sec[k]):[];
+ // QFU : tableau des pistes (QFU QFU piste piste) ; sinon numéros de piste cités dans le texte
+ const qfu=[],rwy=[];let m;const re=/\b(\d{3}) (\d{3}) (\d{2}[LRC]?) (\d{2}[LRC]?)(?=\s|$)/g;
+ while((m=re.exec(full))){const a=+m[1],b=+m[2];if(a<=360&&b<=360&&Math.abs(Math.abs(a-b)-180)<=3&&Math.abs(Math.round(a/10)%36-(+m[3].slice(0,2))%36)<=1){[m[1],m[2]].forEach(q=>qfu.includes(q)||qfu.push(q));[m[3],m[4]].forEach(r=>rwy.includes(r)||rwy.push(r))}}
+ if(!rwy.length){const cnt={};const r2=/RWY (\d{2}[LRC]?)(?:\s*\/\s*(\d{2}[LRC]?))?/g;while((m=r2.exec(full)))[m[1],m[2]].forEach(r=>{if(r&&+r.slice(0,2)>=1&&+r.slice(0,2)<=36)cnt[r]=(cnt[r]||0)+1});Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,4).sort().forEach(r=>rwy.push(r))}
+ let haz=en('haz');{const cut=haz.findIndex(s=>/^(?:OBST\b|\d\s*\/|OBSTACLES?\b|PENETRATING)/i.test(s));if(cut>=0)haz=haz.slice(0,cut)}haz=haz.filter(s=>!/see AIP ENR/i.test(s)).slice(0,7);   // la liste détaillée des obstacles n'est pas recopiée
+ if(sec.radio)sec.radio=sec.radio.split(/\s[A-Z][A-Z' -]{5,} : [A-ZÉÈÀ][A-ZÉÈÀ' -]{5,} :/)[0];
+ const svfr=en('svfr'),vis=/ACFT\s*:\s*VIS\s*(\d{3,4})\s*m/i.exec(sec.svfr||'');
+ const ctl=/\bTWR\b|\bCTR\b|ATC clearance/.test(full),afis=/\bAFIS\b/.test(full)&&!/\bTWR\b/.test(full);
+ let radio=en('radio').concat(en('transit'));{let last=-1;radio.forEach((s,i)=>{if(/A7600|TKOF|\bCTR\b|clearance|\bland|TRANSIT|\bARR\b|\bDEP\b|radio|circuit|pattern/i.test(s))last=i});radio=radio.slice(0,last+1)}
+ return{qfu:qfu.slice(0,4),rwy:rwy.slice(0,4),haz,radio,svfr,svfrVis:vis?+vis[1]:0,dep:en('dep'),arr:en('arr'),cash:/CASH\s*:|Collaborative Aerodrome Safety Highlights/i.test(full),controlled:ctl&&!afis,keys:Object.keys(sec)}}
+// Procédure choisie (ex. WD2, WL1, AW) : phrase anglaise de la VAC qui la décrit ; sinon le point lui-même
+function vacProc(list,code){code=(code||'').trim();if(!code)return'';const re=new RegExp('(?:^|[^A-Z0-9])'+code.toUpperCase().replace(/[^A-Z0-9]/g,'')+'(?![A-Z0-9])');
+ let i=list.findIndex(s=>re.test(s.toUpperCase())&&/^(?:[-•]\s*)?(?:DEP|ARR|Departure|Arrival)\b/i.test(s));if(i<0)return code;   // pas de procédure publiée à ce nom : on écrit le point
+ const out=[list[i]];if(!/^[-•]/.test(list[i]))for(let j=i+1;j<list.length&&out.length<3;j++){if(/^(?:[-•]|DEP\b|ARR\b|After TKOF|Arrival|Departure|With ATC|\d\.)/i.test(list[j]))break;out.push(list[j])}return out.join(' ').replace(/^[-•]\s*/,'')}
+// Texte de panne radio de Cannes : celui du dossier de l'école (pas celui de la VAC)
+const LFMD_RADIO=['Outside CTR\n* If arriving from Corsica or via the Nice CTR:\n   * (SB 1000 ft) SA 2000 ft overhead at 2000 ft descend to 1500 ft west of the airfield for overhead joining, then integrate into the downwind leg for the active runway 17/35.\n* Other arrivals:\n   * Arrival via WL1, then integrate into the downwind leg for the active runway 17/35.','Inside CTR\n* In the aerodrome traffic circuit:\n   * Continue until full stop landing.\nOn departure\n* Exit the CTR and return via WL1.\nOn arrival\n* Follow the last clearance received, then join the circuit.'];
+const CASH_URL='https://www.ecologie.gouv.fr/politiques-publiques/collaborative-aerodrome-safety-highlights-cash';
+const asc=t=>String(t||'').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/<[—–-]+>/g,'<->').replace(/[—–]/g,'-').replace(/’/g,"'");
+// Remplit la fiche d'un aérodrome à partir du texte de sa VAC (modifiable ensuite dans l'étape Aérodromes)
+async function adFill(icao,force){const f=S.flight;f.ad=f.ad||{};if(f.ad[icao]&&!force)return f.ad[icao];const raw=await fget('vactxt_'+icao).catch(()=>null);if(!raw)return null;
+ const r=vacParse(JSON.parse(raw),icao);if(!r)return null;const sv=r.svfr.filter(x=>!/minima|VIS\s*\d|\bHEL\b|^Ingoing and outgoing/i.test(x)).join(' ');
+ f.ad[icao]={rwy:r.rwy.join(', '),qfu:r.qfu.join(', '),threats:r.haz.length?asc('Air navigation hazards\n'+r.haz.join('\n')):'',
+  radio:icao==='LFMD'?LFMD_RADIO[0]:asc(r.radio.join('\n')),radio2:icao==='LFMD'?LFMD_RADIO[1]:'',cash:r.cash,
+  svfr:asc((sv?(sv.length>170?sv.slice(0,167)+'...':sv)+'\n':'')+'SVFR SCF INSIGHT VIS>'+(r.svfrVis?String(r.svfrVis/1000).replace('.',',')+' km':'1,5 km')),
+  minima:r.controlled?'Ceiling 1500ft AGL\nVisi 5km\n300 V\n1500 H':'Visi 1,5 km\nClear of clouds\nSurface in sight',ctl:r.controlled,deps:r.dep.slice(0,40).map(asc),arrs:r.arr.slice(0,40).map(asc)};
+ f.legs.forEach(l=>ROLES.forEach(([k])=>{if(l[k]===icao&&(l.proc||{})[k])procSet(l,k)}));save();return f.ad[icao]}
+async function adFillAll(force){for(const c of flightIcaos())await adFill(c,force)}
+function procSet(l,k){const a=(S.flight.ad||{})[l[k]],code=((l.proc||{})[k]||'').trim();l.procTxt=l.procTxt||{};l.procTxt[k]=code?(a?vacProc(k==='dep'?a.deps:a.arrs,code):code):''}
+const procCodes=(a,k)=>a?[...new Set((k==='dep'?a.deps:a.arrs).flatMap(x=>[...x.matchAll(/(?:DEP|ARR) via ([A-Z0-9 /]+?)(?= :| on | and [a-z]|$)/g)].flatMap(m=>m[1].split(/\s*\/\s*|\s+and\s+|\s+/)).filter(t=>/^[A-Z]{1,3}\d?$/.test(t))))]:[];
+// rôles dont la page Route details figure dans le dossier (le départ n'est pas répété s'il est l'arrivée du leg précédent)
+function legRoles(n){const l=S.flight.legs[n],ok=c=>/^[A-Z]{4}$/.test(c||'');return ROLES.filter(([k])=>ok(l[k])&&!(k==='dep'&&n&&S.flight.legs[n-1].dest===l.dep))}
+V.ad=()=>{const f=S.flight,ad=f.ad||{},cs=flightIcaos();if(!cs.length)return '<div class="card"><p class="note">Saisis d\'abord les aérodromes à l\'étape Legs.</p></div>';
+ const ta=(lab,p,rows,ph)=>`<label class="f">${lab}<textarea data-p="${p}" rows="${rows}" placeholder="${esc(ph||'')}">${esc(get(p)||'')}</textarea></label>`;
+ return `<div class="card"><h2>Procédures <small>départ, arrivée et dégagements</small></h2>
+ <p class="note" style="margin:0 0 12px">Indique la procédure ou le point (ex. WD2, WL1, AW). Si la VAC décrit cette procédure, son texte anglais est recopié ; sinon c'est le point qui est écrit dans la case.</p>
+ ${f.legs.map((l,n)=>legRoles(n).map(([k,lab])=>`<div class="grid" style="grid-template-columns:150px 1fr;margin-bottom:10px"><label class="f">Leg ${n+1} · ${esc(l[k])}<small style="display:block">${lab}</small><input class="up" data-p="flight.legs.${n}.proc.${k}" data-proc="${n}|${k}" list="pl_${n}_${k}" value="${esc((l.proc||{})[k]||'')}" placeholder="procédure / point" autocomplete="off" autocapitalize="characters"><datalist id="pl_${n}_${k}">${procCodes(ad[l[k]],k).map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
+  <label class="f">Texte écrit dans la case Procedure<textarea rows="2" data-p="flight.legs.${n}.procTxt.${k}">${esc((l.procTxt||{})[k]||'')}</textarea></label></div>`).join('')).join('')}</div>
+ ${cs.map(c=>{const a=ad[c],v=(S.vac||{})[c];return `<div class="card"><h2>${esc(c)} <small>${a?'lu dans la VAC, modifiable':v?'VAC téléchargée':'VAC non téléchargée'}</small> <button class="btn sm" data-a="adfill" data-icao="${esc(c)}">Relire la VAC</button></h2>
+ ${a?`<div class="grid g3">${F('Pistes','flight.ad.'+c+'.rwy',{ph:'17, 35'})}${F('QFU','flight.ad.'+c+'.qfu',{ph:'170, 350'})}<label class="check" style="border:0"><input type="checkbox" data-p="flight.ad.${c}.cash" data-r="1" ${a.cash?'checked':''}><span class="grow">CASH disponible</span></label></div>
+ <div class="grid g2">${ta('Planning minima <small>'+(a.ctl?'espace contrôlé':'espace non contrôlé')+'</small>','flight.ad.'+c+'.minima',4)}${ta('Remarques météo (VFR spécial)','flight.ad.'+c+'.svfr',4)}</div>
+ ${ta('Radiocommunication failure','flight.ad.'+c+'.radio',5,'Non publié sur la VAC')}${a.radio2?ta('Radiocommunication failure, colonne de droite','flight.ad.'+c+'.radio2',4):''}
+ ${ta('Threats','flight.ad.'+c+'.threats',5,'Aucun danger publié sur la VAC')}`:`<p class="note">${v?'Appuie sur « Relire la VAC » pour remplir cette fiche.':'Télécharge d\'abord la VAC à l\'étape Données.'}</p>`}</div>`}).join('')}
+ <p class="note">Ces textes viennent des pages de texte de la VAC, en anglais uniquement. Relis-les : la lecture est automatique et peut se tromper. Ce que tu modifies ici est ce qui sera écrit dans le dossier.</p>`};
 function loadJs(src){return new Promise((ok,ko)=>{if(window.JSZip)return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>ko(new Error('fichier jszip.min.js absent du dépôt GitHub'));document.head.appendChild(e)})}
 // Remplit le vrai fichier Excel de l'école (formules et graphique intacts) avec les valeurs du leg
 async function mbFill(l){const buf=await fget('mbxlsx');if(!buf)throw new Error('xlsx');const m=mbCalc(l);if(!m)throw new Error('calc');await loadJs('jszip.min.js');
@@ -659,7 +730,19 @@ function drawFpl(T,l){const p=fplOf(l),B=(s,x0,x1,n,y)=>T.boxes(s,x0,x1,n,y,12),
  B('00',94.8,130.8,2,698.5);
  K(p.colour,{x:99,y:730.5,maxW:460});K(p.phone,{x:99,y:757.5,maxW:420});K(p.pic,{x:99,y:784.5,maxW:355});K(p.filedBy,{x:34,y:815,maxW:160})}
 
-function drawRoute(T,icao){}   // QFU, procédures, panne radio, threats : remplis à l'étape suivante à partir du texte de la VAC
+// bloc de texte ajusté à une zone : réduit la taille jusqu'à ce que tout tienne
+function fitText(T,txt,o){txt=asc(txt);if(!txt.trim())return;let size=o.size,lines;const mk=()=>{lines=[];txt.split('\n').forEach(par=>{const ind=(par.match(/^\s*/)||[''])[0].length*size*.28;let cur='';clean(par.trim()).split(/\s+/).forEach(w=>{const t=cur?cur+' '+w:w;if(T.w(t,size)>o.w-ind&&cur){lines.push([cur,ind]);cur=w}else cur=t});lines.push([cur,ind])})};
+ for(;;){mk();if(lines.length*size*(o.lhk||1.22)<=o.h||size<=(o.min||5))break;size-=.25}
+ const lh=o.lh||size*(o.lhk||1.22),max=Math.floor(o.h/lh+.2);if(lines.length>max){lines=lines.slice(0,max);lines[max-1][0]=lines[max-1][0].replace(/.{0,4}$/,'...')}
+ lines.forEach(([ln,ind],i)=>T.text(ln,{x:o.x+ind,y:o.y+size*.95+i*lh,size,bold:o.bold&&i===0}))}
+function drawRoute(T,l,k,dy){const c=l[k],a=(S.flight.ad||{})[c];if(!a)return;const tops=[280.2,300.1,320.3,340.2].map(y=>y+dy);
+ const q=(a.qfu||'').split(/[,;\s]+/).filter(Boolean),r=(a.rwy||'').split(/[,;\s]+/).filter(Boolean);(q.length?q:r).slice(0,4).forEach((v,i)=>T.text(/^\d{3}$/.test(v)?v+'\u00b0':v,{x0:37,x1:86.3,y:tops[i]+14.6,size:11}));
+ fitText(T,(l.procTxt||{})[k]||'',{x:92,y:281.5+dy,w:462,h:78,size:7.5,min:5.5});
+ if(a.radio2){fitText(T,a.radio,{x:46,y:382+dy,w:238,h:95,size:7.5,min:5});fitText(T,a.radio2,{x:300,y:382+dy,w:252,h:95,size:7.5,min:5})}else fitText(T,a.radio,{x:46,y:382+dy,w:506,h:95,size:8,min:5});
+ fitText(T,a.threats,{x:46,y:500.5+dy,w:352,h:94,size:8.5,min:5});T.line(405,502+dy,405,594+dy);
+ T.text(a.cash?'CASH available':'CASH not available',{x:412,y:516+dy,size:9,bold:true});
+ if(a.cash){const {PDFName,PDFString}=PDFLib,pg=T.pg,H=pg.getHeight(),ctx=pg.doc.context;T.text('ecologie.gouv.fr : CASH',{x:412,y:530+dy,size:7});T.line(412,531.5+dy,412+T.w('ecologie.gouv.fr : CASH',7),531.5+dy);
+  pg.node.addAnnot(ctx.register(ctx.obj({Type:'Annot',Subtype:'Link',Rect:[408,H-(536+dy),556,H-(504+dy)],Border:[0,0,0],A:{Type:'Action',S:'URI',URI:PDFString.of(CASH_URL)}})))}}
 function drawMB(T,l,page){const m=mbCalc(l);T.text(S.flight.reg||'',{x0:310.2,x1:403.6,y:125.6,size:13,bold:true});if(!m)return;
  const H=page.getHeight(),{rgb}=PDFLib,BLU=[0,0,1],k=(v,d)=>v==null||isNaN(v)?'':(Math.round(v*10**d+1e-6)/10**d).toFixed(d).replace('.',',');
  const Y=i=>181.7+i*23.5,MA=(v,i,b,c)=>T.text(v,{x0:226,x1:310.2,y:Y(i),size:10,bold:b,color:c}),AR=(v,i,c)=>T.text(v,{x0:310.2,x1:403.6,y:Y(i),size:10,bold:true,color:c}),MO=(v,i,b,c)=>T.text(v,{x0:417,x1:497,y:Y(i),size:10,bold:b,color:c});
@@ -683,6 +766,10 @@ function drawFuel(T,l,n){const c=fuelCalc(l),P=S.settings.fuel;T.text('LEG '+n,{
  M(c.Hm,502);U(c.H,502,true);M(c.Jm,528);U(c.J,528);M(c.Km,554);U(c.K,554,true);M(c.Lm,580);U(c.L,580,true);M(c.Mm,602);U(c.M,602);
  T.text(fr(c.Kkg),{x0:462,x1:516,y:549,size:11});T.text(fr(c.Lkg),{x0:462,x1:516,y:580,size:11})}
 function drawWeather(T,l){const ys=[449,505,560,616,672],wy=[427,483,538,594,649];
+ ROLES.forEach((r,i)=>{const a=(S.flight.ad||{})[l[r[0]]];if(!a)return;const top=415.1+i*55.68;
+  (a.rwy||'').split(/[,;\s]+/).filter(Boolean).slice(0,4).forEach((v,j)=>T.text(v,{x0:213.7,x1:277.6,y:top+13.92*j+10.6,size:9.5}));
+  asc(a.minima).split('\n').filter(x=>x.trim()).slice(0,4).forEach((v,j)=>T.text(v,{x:281,y:top+13.92*j+10.4,size:9,maxW:93}));
+  fitText(T,a.svfr,{x:457.5,y:top+1.5,w:99,h:53,size:5.8,min:4.2})});
  ROLES.forEach((r,i)=>{const c=l[r[0]];if(!c)return;T.text(c,{x0:178,x1:214,y:ys[i],size:10});const w=(S.flight.wx||{})[c];if(Object.keys(S.flight.wx||{}).length){const tf=w&&w.taf&&!/ CNL=/.test(w.taf);T.text(w&&w.metar&&tf?'METAR / TAF':w&&w.metar?'METAR / NO TAF':tf?'NO METAR / TAF':'NO METAR / NO TAF',{x0:377,x1:455,y:wy[i],size:6.5})}})}
 async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
  const fb=await fget('folder'),pb=await fget('fpl');if(!fb||!pb)throw new Error('modeles');
@@ -700,11 +787,9 @@ async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
    const d=cache[icao];if(d)(await out.copyPages(d,idx.filter(i=>i<d.getPageCount()))).forEach(pg=>out.addPage(pg))};
   // Route details : page de l'école puis cartes de l'aérodrome ; le départ d'un leg n'est pas répété s'il est l'arrivée du leg précédent
   for(let n=0;n<f.legs.length;n++){const l=f.legs[n],ok=c=>/^[A-Z]{4}$/.test(c||'');
-   if(!(n&&f.legs[n-1].dest===l.dep)){drawRoute(await add(tpl,5),l.dep);if(ok(l.dep))await charts(l.dep,false)}
-   if(ok(l.toalt)){drawRoute(await add(tpl,6),l.toalt);await charts(l.toalt,true)}
-   drawRoute(await add(tpl,7),l.dest);if(ok(l.dest))await charts(l.dest,false);
-   if(ok(l.alt1)){drawRoute(await add(tpl,8),l.alt1);await charts(l.alt1,true)}
-   if(ok(l.alt2)){drawRoute(await add(tpl,9),l.alt2);await charts(l.alt2,true)}}}
+   const TP={dep:5,toalt:6,dest:7,alt1:8,alt2:9};
+   for(const [k] of legRoles(n)){drawRoute(await add(tpl,TP[k]),l,k,k==='dep'||k==='dest'?0:-13.4);await charts(l[k],k!=='dep'&&k!=='dest')}
+   if(!ok(l.dest))await add(tpl,7)}}
  await add(tpl,4);                                              // Route description & OFP
  if(fuDoc){let n=1;for(const l of f.legs)drawFuel(await add(fuDoc,0),l,n++)}   // une feuille fuel par leg, avant la page FUEL PLANNING
  await add(tpl,10);                                             // intercalaire FUEL PLANNING
