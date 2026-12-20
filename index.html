@@ -166,7 +166,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='48';
+const KEY='ff-v2',APPV='49';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['perf','Performances'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -203,7 +203,7 @@ const TYPES={
   mtom:1785,mlm:1700,mzfm:1650,poly:[[2.35,1250],[2.35,1468],[2.40,1785],[2.49,1785],[2.49,1600],[2.42,1250]],ax:[2.33,2.51,1200,1850],
   rows:[['front','Front seats',2.30],['rear','Rear seats',3.25],['nose','Nose baggage',0.60],['deice','De-icing fluid',1.00],['cabin','Cabin baggage',3.89],['ext','Extension baggage',4.54]],bag:[['nose',30],['cabin',45],['ext',18]],bagTot:45,
   vr:m=>72,vref:m=>76},
- DA42NG:{label:'DA42 NG',twin:1,fuel:{taxi:1,cruise:13,hold:8.8,approach:3.25,finalRes:10,printedRes:10,usable:50,usableAux:76.4,kg:3},fuelTpl:'fuel42',mbTpl:'mb_DA42NG',xls:'mbxlsx_DA42NG',perf:false,
+ DA42NG:{label:'DA42 NG',twin:1,fuel:{taxi:1,cruise:13,hold:8.8,approach:3.25,finalRes:10,printedRes:10,usable:50,usableAux:76.4,kg:3},fuelTpl:'fuel42',mbTpl:'mb_DA42NG',xls:'mbxlsx_DA42NG',perf:true,perf42:1,
   mtom:1999,mlm:1999,mzfm:1835,poly:[[2.35,1450],[2.35,1468],[2.434,1999],[2.48,1999],[2.48,1700],[2.454,1450]],ax:[2.33,2.50,1400,2050],
   rows:[['front','Front seats',2.30],['rear','Rear seats',3.25],['nose','Nose baggage',0.60],['deice','De-icing fluid',1.00],['cabin','Cabin baggage',3.89],['ext','Baggage extension',4.54]],bag:[['nose',30],['cabin',45],['ext',18]],bagTot:45,
   vr:m=>76,vref:m=>m<=1900?84:86}};
@@ -688,6 +688,10 @@ function vacDist(texts,rwy){const all=texts.join(' ');const em=all.match(/ALT\s*
  for(const p of texts){const re=/((?:(?:TORA|TODA|ASDA|LDA)\s+){2,3}(?:TORA|TODA|ASDA|LDA))\s+Piste\s*\/\s*RWY\s+([\s\S]{0,260})/g;let m;
   while((m=re.exec(p))){const H=m[1].trim().split(/\s+/),rr=new RegExp('((?:\\d{3,4}\\s+){'+H.length+'})(\\d{2}[LRC]?)(?![\\d])','g');let q;
    while((q=rr.exec(m[2]))){const v=q[1].trim().split(/\s+/).map(Number);H.forEach((h,i)=>put(q[2],h.toLowerCase(),v[i]))}}}
+ // 1b) tableau « RWY TORA TODA ASDA LDA » puis une ligne par piste : « 12 2429 2429 2429 2385 » (ex. LFOB)
+ for(const p of texts){const re=/(?:RWY|Piste)\s*((?:(?:TORA|TODA|ASDA|LDA)\s*(?:\(m\))?\s+){1,3}(?:TORA|TODA|ASDA|LDA))\s*(?:\(m\))?\s+([\s\S]{0,700})/g;let m;
+  while((m=re.exec(p))){const H=m[1].replace(/\(m\)/g,'').trim().split(/\s+/),rr=new RegExp('(?:^|\\s)(\\d{2}[LRC]?)\\s+((?:\\d{3,4}\\s*m?\\s+){'+(H.length-1)+'}\\d{3,4})(?![\\d])','g');let q;
+   while((q=rr.exec(m[2]))){const d=q[1];if(+d.slice(0,2)<1||+d.slice(0,2)>36)continue;const v=q[2].replace(/m/g,' ').trim().split(/\s+/).map(Number);if(v.some(x=>x<300))continue;H.forEach((h,i)=>put(d,h.toLowerCase(),v[i]))}}}
  // 2) tableau de la carte d'atterrissage : en-tête (LDA ASDA TODA…), puis par couple de pistes deux valeurs par colonne
  for(const p of texts){if(/Piste\s*\/\s*RWY\s+\d{3,4}/.test(p))continue;const k=p.search(/Dimensions?\b/);if(k<0)continue;
   const w=p.slice(Math.max(0,k-420),k+900),hm=w.match(/((?:(?:TORA|TODA|ASDA|LDA)\s+){1,3}(?:TORA|TODA|ASDA|LDA))\b/);if(!hm)continue;
@@ -706,14 +710,14 @@ function vacProc(list,code){code=(code||'').trim();if(!code)return'';const re=ne
  const out=[list[i]];if(!/^[-•]/.test(list[i]))for(let j=i+1;j<list.length&&out.length<3;j++){if(/^(?:[-•]|DEP\b|ARR\b|After TKOF|Arrival|Departure|With ATC|\d\.)/i.test(list[j]))break;out.push(list[j])}return out.join(' ').replace(/^[-•]\s*/,'')}
 // Texte de panne radio de Cannes : celui du dossier de l'école (pas celui de la VAC)
 const LFMD_RADIO=['Outside CTR\n* If arriving from Corsica or via the Nice CTR:\n   * (SB 1000 ft) SA 2000 ft overhead at 2000 ft descend to 1500 ft west of the airfield for overhead joining, then integrate into the downwind leg for the active runway 17/35.\n* Other arrivals:\n   * Arrival via WL1, then integrate into the downwind leg for the active runway 17/35.','Inside CTR\n* In the aerodrome traffic circuit:\n   * Continue until full stop landing.\nOn departure\n* Exit the CTR and return via WL1.\nOn arrival\n* Follow the last clearance received, then join the circuit.'];
-const VACV=9,RADIO_STD='Squawk A7600. Continue in VMC, land at the nearest suitable aerodrome and report arrival to the appropriate ATS unit by the fastest means.';
+const VACV=10,RADIO_STD='Squawk A7600. Continue in VMC, land at the nearest suitable aerodrome and report arrival to the appropriate ATS unit by the fastest means.';
 const CASH_URL='https://www.ecologie.gouv.fr/en/public-policies/collaborative-aerodrome-safety-highlights-cash';
 // lien direct vers la fiche de l'aérodrome : la page CASH s'ouvre déjà placée sur « LFMD / Cannes Mandelieu / CEQ » (fragment de texte, Safari et Chrome)
 const cashUrl=icao=>/^[A-Z]{4}$/.test(icao||'')?CASH_URL+'#:~:text='+icao+'%20%2F':CASH_URL;
 const asc=t=>String(t||'').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/<[—–-]+>/g,'<->').replace(/[—–]/g,'-').replace(/’/g,"'");
 // Remplit la fiche d'un aérodrome à partir du texte de sa VAC (modifiable ensuite dans l'étape Aérodromes)
 async function adFill(icao,force){const f=S.flight;f.ad=f.ad||{};const old=f.ad[icao];if(old&&!force&&old.v===VACV)return old;const raw=await fget('vactxt_'+icao).catch(()=>null);if(!raw)return old||null;
- if(old&&!force&&old.edited){if(!old.dist||old.lat==null){const dd=vacDist(JSON.parse(raw),(old.rwy||'').split(/[,;\s]+/).filter(Boolean));if(!old.dist){old.elev=dd.elev;old.dist=dd.d}old.lat=dd.lat;old.lon=dd.lon;old.v=VACV;save()}return old}
+ if(old&&!force&&old.edited){const noD=!old.dist||!Object.values(old.dist).some(o=>o&&Object.values(o).some(v=>v!==''&&v!=null));if(noD||old.lat==null){const dd=vacDist(JSON.parse(raw),(old.rwy||'').split(/[,;\s]+/).filter(Boolean));if(noD){if(old.elev==null||old.elev==='')old.elev=dd.elev;old.dist=dd.d}old.lat=dd.lat;old.lon=dd.lon;old.v=VACV;save()}return old}
  const db=await rwyDb(icao),r=vacParse(JSON.parse(raw),icao,db);const qq=r?qfuOf(r,db):null;if(!r)return null;const sv=r.svfr.filter(x=>!/minima|VIS\s*\d|\bHEL\b|^Ingoing and outgoing/i.test(x)).join(' ');
  f.ad[icao]={rwy:r.rwy.join(', '),qfu:qq.list.join(', '),qsrc:qq.src,rsrc:r.src,threats:r.haz.length?asc('Air navigation hazards\n'+r.haz.join('\n')):'',
   radio:icao==='LFMD'?LFMD_RADIO[0]:asc(r.radio.join('\n'))||RADIO_STD,v:VACV,radio2:icao==='LFMD'?LFMD_RADIO[1]:'',cash:r.cash,
@@ -1153,11 +1157,11 @@ function perfRwys(icao,c){const a=(S.flight.ad||{})[icao]||{},R=(a.rwy||'').spli
  return R.map((r,i)=>{const d=D[r]||{},q=Q[i]!=null?+Q[i]:+r.slice(0,2)*10;return{r,qfu:q,hw:hwOf(c,q),tora:+d.tora||null,toda:+d.toda||null,asda:+d.asda||null,lda:+d.lda||null}})}
 const inUse=rw=>rw.length?rw.slice().sort((a,b)=>b.hw-a.hw||(b.lda||b.tora||0)-(a.lda||a.tora||0))[0]:null;
 function cruiseAlt(l){const ca=num(l.cruiseAlt);if(ca!=null&&ca>0)return Math.round(ca);const s=String(l.level||'').toUpperCase();let k=s.match(/FL\s*(\d{2,3})/);if(k)return +k[1]*100;k=s.match(/^A\s*(\d{3})$/);if(k)return +k[1]*100;k=s.match(/(\d{3,5})/);return k?+k[1]:null}
-function perfCalc(l){const M0=PM&&PM.charts;if(!M0||!TD().perf)return null;const T=acType(),is42=T==='DA42D';if(is42&&!M0.tod42)return null;
+function perfCalc(l){const M0=PM&&PM.charts;if(!M0||!TD().perf)return null;const T=acType(),is42=T==='DA42D'||T==='DA42NG';if(is42&&!M0.tod42)return null;
  // abaques DA42 : version « above 1700 kg » au-delà de 1700 kg ; chaque résultat garde le nom de son abaque
  const K=(b,ms)=>is42?(ms>1700&&M0[b+'42h']?b+'42h':b+'42'):b,M=new Proxy(M0,{get:(o,k)=>o[k]});
  PF.R=(b,pa,oat,ms,w)=>{const k=K(b,ms),r=PF.run(M0[k],pa,oat,ms,w);r.k=k;return r};const ok=c=>/^[A-Z]{4}$/.test(c||'');if(!ok(l.dep))return null;
- const R={notes:[],legs:l},mb=mbCalc(l),tom=mb?mb.tom:1150,lm=mb?mb.lm:1150;R.tom=tom;R.lm=lm;if(!mb)R.notes.push('Masse et centrage incomplet : calcul à 1150 kg');
+ const R={notes:T==='DA42NG'?['DA42 NG : abaques du DA42 D (TDI) utilisés, l\'AFM du NG est différent (moteurs, masses) : valeurs indicatives seulement']:[],legs:l,proxy:T==='DA42NG'},mb=mbCalc(l),tom=mb?mb.tom:1150,lm=mb?mb.lm:1150;R.tom=tom;R.lm=lm;if(!mb)R.notes.push('Masse et centrage incomplet : calcul à 1150 kg');
  const C=(['dep','dest','alt1','alt2']).reduce((o,k)=>{if(ok(l[k]))o[k]=perfCond(l[k]);return o},{});R.cond=C;
  Object.values(C).forEach(c=>{if(c.elev==null)R.notes.push(c.icao+' : altitude terrain inconnue (VAC non lue), 0 ft pris');if(!c.metar)R.notes.push(c.icao+' : pas de METAR ni de vent saisi, atmosphère standard et vent nul')});
  const d=C.dep;R.dep={c:d,rw:perfRwys(l.dep,d).map(r=>({...r,tor:PF.R('tor',d.pa,d.oat,tom,r.hw),tod:PF.R('tod',d.pa,d.oat,tom,r.hw)}))};R.dep.use=inUse(R.dep.rw);
@@ -1168,12 +1172,13 @@ function perfCalc(l){const M0=PM&&PM.charts;if(!M0||!TD().perf)return null;const
  if(C.dest){R.ga=PF.R('toc',C.dest.pa,C.dest.oat,lm);if(is42)R.gaoei=PF.R('oei',C.dest.pa,C.dest.oat,lm)}
  const u=R.dep.use;if(u){const t=u.tod.v,cw=(u.toda&&u.tora&&u.toda>u.tora)||(u.asda&&u.tora&&u.asda>u.tora);R.cwy=!!cw;
   R.chk=cw?[t<=(u.tora||0),t*1.15<=(u.toda||0),t*1.3<=(u.asda||0)]:[t*1.25<=(u.tora||0)];if(R.chk.some(x=>!x))R.notes.push('Décollage '+l.dep+' RWY '+u.r+' : distance insuffisante')}
+ const WN={tor:'roulement décollage',tod:'distance décollage',toc:'montée',crc:'montée croisière',oei:'montée N-1',ld:'atterrissage',ldr:'roulement atterrissage',ldu:'atterrissage sans volets',ldru:'roulement sans volets'},ws=new Set();(function g(o,d){if(!o||typeof o!=='object'||d>5)return;if(Array.isArray(o.warn)&&o.warn.length&&o.k){const b=o.k.replace(/42h?$/,'');o.warn.forEach(w=>ws.add((WN[b]||o.k)+' : '+w))}for(const v of Object.values(o))if(v&&typeof v==='object'&&v!==R.cond&&v!==l)g(v,d+1)})(R,0);ws.forEach(w=>R.notes.push(/masse/.test(w)?'Hors abaque, '+w+' : valeur bornée au bord de l\'abaque, à ne pas utiliser':'Abaque, '+w));
  ['dest','alt1','alt2'].forEach(k=>{const a=R[k];if(a&&a.use&&a.use.lda&&a.use.ld.v>a.use.lda*.7)R.notes.push('Atterrissage '+l[k]+' RWY '+a.use.r+' : LD supérieure à LDA x 0,7')});
  return R}
 const g2=v=>(Math.round(v)/100).toFixed(2).replace('.',','),gnet=v=>(Math.round(v*.77)/100).toFixed(2).replace('.',',');
 function drawPerf(T,l,R){const sz=10.5,t=(s,x0,x1,y,o={})=>T.text(String(s),{x0:x0-3,x1:x1+3,y:y-1.5,size:o.size||sz});
  [['dep',215.7,258.8],['dest',315.8,362.8],['alt1',406.8,464],['alt2',487.9,545.1]].forEach(([k,a,b])=>{if(l[k])t(l[k],a-8,b+8,127,{size:11})});
- if(!R)return;const D=R.dep,CX=[380,425.7,472.4,520];t(l.dep,312,348,177);
+ if(!R)return;if(R.proxy)t('DA42 NG : abaques du DA42 D (TDI), valeurs indicatives',45,550,643,{size:9});if(R.notes.some(n=>/^Hors abaque/.test(n)))t('Masse hors abaque : certaines valeurs sont bornées, à ne pas utiliser',45,550,657,{size:9});const D=R.dep,CX=[380,425.7,472.4,520];t(l.dep,312,348,177);
  D.rw.slice(0,4).forEach((r,i)=>{const x=CX[i];t(r.r,x-22,x+22,177);[[r.tora,201.5],[r.toda,226],[r.asda,250]].forEach(([v,y])=>{if(v)t(v,x-22,x+22,y)})});
  const u=D.use;if(u){const v=u.tod.v;if(R.cwy){t(v,96,119,216);t(v,96,116,227.5);t(Math.round(v*1.15),154,175,227.5);t(v,96,116,239);t(Math.round(v*1.3),149,170,239)}else{t(v,96,116,181);t(Math.round(v*1.25),154.5,175,181)}}
  t(R.toc.v,156,182,334);t(g2(R.toc.v),101,122,358);t(gnet(R.toc.v),228,252,358);
@@ -1218,7 +1223,7 @@ async function perfChartsPdf(){await perfModel();if(!PM)throw new Error('model')
     await multi('ldru',r.ldru)(L+'Landing ground roll, flaps UP · '+l[k]+' RWY '+r.r+' : '+r.ldru.v+' m',cs(c)+mm)}}
   if(R.gaoei)await multi(R.gaoei.k,R.gaoei)(L+'Go-around N-1 · '+l.dest+' : '+R.gaoei.v+' ft/min · pente '+fr(Math.round(R.gaoei.v/10)/10)+' %',cs(R.dest.c)+' · masse à l\'atterrissage '+Math.round(R.lm)+' kg');
   if(R.ga)await multi(R.ga.k,R.ga)(L+'Go-around (remise de gaz) · '+l.dest+' : '+R.ga.v+' ft/min · pente '+fr(Math.round(R.ga.v/10)/10)+' %',cs(R.dest.c)+' · masse à l\'atterrissage '+Math.round(R.lm)+' kg')}
- if(!out.getPageCount())throw new Error('vide');out.setTitle('Performances '+TD().label+' - abaques');return out.save()}
+ if(!out.getPageCount())throw new Error('vide');out.setTitle('Performances '+TD().label+(acType()==='DA42NG'?' (abaques DA42 D)':'')+' - abaques');return out.save()}
 const PDFclean=s=>String(s==null?'':s).replace(/[\u2018\u2019]/g,"'").replace(/[^\x20-\x7e\xa0-\xff]/g,'');
 async function perfChartsExport(){try{const b=await perfChartsPdf(),f=S.flight,name=`Perfos_${f.dof||''}_${(f.reg||'').replace('-','')}.pdf`,blob=new Blob([b],{type:'application/pdf'}),file=new File([blob],name,{type:'application/pdf'});
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(x){}}dl(blob,name)}
