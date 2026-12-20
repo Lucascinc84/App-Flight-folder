@@ -134,7 +134,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='30';
+const KEY='ff-v2',APPV='32';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -273,7 +273,7 @@ function fuelHtml(l){const c=fuelCalc(l);if(!c)return '<div class="alert w">Sais
  ${row('A','Taxi','',fr(c.A))}${row('B','Trip',c.trip,fr(c.B))}${row('C','Contingency 5 %','',fr(c.C))}${row('D','Destination alternate',c.altMin,fr(c.D))}${row('E','Final reserve',45,fr(c.E))}${row('F','Additional',c.addMin||'',fr(c.F))}${row('G','Extra',c.extraMin||'',fr(c.G))}
  ${row('H','Minimum required',c.Hm,fr(c.H),1)}${row('J','Discretionary',c.Jm,fr(c.J))}${row('K','Actual block',c.Km,fr(c.K),1)}${row('L','Estimated burn off',c.Lm,fr(c.L),1)}${row('M','Estimated holding',c.Mm,fr(c.M))}</table>
  <p class="note">Block ${fr(c.Kkg)} kg · burn off ${fr(c.Lkg)} kg</p>${fuelAlerts(l).map(a=>`<div class="alert">${esc(a)}</div>`).join('')}`}
-const TASKS=[['relay','Relais'],['aw','Aeroweb : connexion'],['ex','Extranet école : connexion'],['sofia','SOFIA-Briefing : accès'],['wx','Météo : METAR et TAF'],['doss','Météo : dossier de vol PDF'],['notam','NOTAM et SUP AIP',1],['tech','Tech log : plaintes en cours'],['vac','Cartes VAC']];
+const TASKS=[['relay','Relais'],['aw','Aeroweb : connexion'],['ex','Extranet école : connexion'],['sofia','SOFIA-Briefing : accès'],['wx','Météo : METAR et TAF'],['doss','Météo : dossier de vol PDF'],['notam','NOTAM : PIB SOFIA'],['tech','Tech log : plaintes en cours'],['vac','Cartes VAC']];
 let task={},awLists=null,awUser='';
 V.data=()=>{const f=S.flight;return `
 <div class="card"><h2>Récupération des données <button class="btn sm" data-a="rundata">Relancer</button></h2>
@@ -284,6 +284,8 @@ ${awLists?`<div class="card"><h2>Dossier de vol Aeroweb <small>un seul pour tout
  <label class="check" style="border:0"><input type="checkbox" data-p="flight.dossAlt" ${f.dossAlt!==false?'checked':''}><span class="grow">Ajouter les dégagements comme étapes du dossier</span></label>
  <p class="note">${f.dossier&&f.dossier.pages?f.dossier.pages+' pages téléchargées, placées dans le PDF avant la page Weather.':'Aucun dossier téléchargé pour l\'instant.'} Options de base de ton compte Aeroweb, avec le domaine EUROC ajouté.</p></div>`:''}
 ${Object.keys(f.wx||{}).length?`<div class="card"><h2>METAR et TAF <small>${esc(f.wxTime||'')}</small></h2>${[...new Set(f.legs.flatMap(l=>ROLES.map(r=>l[r[0]]).filter(Boolean)))].map(c=>{const w=f.wx[c];return `<div class="check"><span style="width:60px;font-weight:700">${esc(c)}</span><span class="grow fplmsg" style="border:0;background:none;padding:0">${w&&(w.metar||w.taf)?esc([w.metar,w.taf].filter(Boolean).join('\n')).replace(/\n/g,'<br>'):'<span class="pill no">pas de METAR ni de TAF</span>'}</span></div>`}).join('')}</div>`:''}
+<div class="card"><h2>NOTAM <small>PIB route SOFIA, en anglais</small> <button class="btn sm" data-a="runnotam">Redemander</button></h2>
+ ${(()=>{const P=pibParams(),n=f.notam;return `<p class="note" style="margin:0 0 10px">Route ${esc(P.route.join(' → ')||'?')} · dégagements ${esc(P.alt.join(', ')||'aucun')} · VFR · FL ${P.fl_lower} à ${P.fl_upper} · rayon ${P.radiusAD} NM · demi-largeur ${P.width} NM · durée ${P.duration.slice(0,2)} h</p>${n&&n.pages?`<div class="check"><span class="grow">${n.nb} NOTAM · PIB de ${n.pages} pages · ${esc(n.time||'')}${n.sup&&n.sup.length?'<small>SUP AIP cités : '+esc(n.sup.join(', '))+'</small>':''}</span><button class="btn sm" data-a="openpib">Lire</button></div>`:'<p class="note">Pas encore de PIB.</p>'}`})()}</div>
 <div class="card"><h2>Cartes VAC <small>atlas VAC du SIA, cycle en vigueur</small> <button class="btn sm" data-a="runvac">Télécharger à nouveau</button></h2>
  ${flightIcaos().map(c=>{const v=(S.vac||{})[c];return `<div class="check"><span style="width:60px;font-weight:700">${esc(c)}</span><span class="grow">${v?`<small>${v.pages} pages · ${esc(v.cycle.replace(/_/g,' '))}</small><span class="row" style="gap:6px;margin-top:6px">${v.kinds.map((k,i)=>{const on=vacPages(c,altOnly(c)).includes(i);return `<button class="btn sm ${on?'on':''}" style="height:32px;padding:0 9px;${on?'':'opacity:.45'}" data-a="vacpg" data-icao="${esc(c)}" data-i="${i}">${i+1} · ${k}</button>`}).join('')}</span>`:'<span class="pill no">pas encore téléchargée</span>'}</span>${v?`<button class="btn sm" data-a="openvac" data-icao="${esc(c)}">Lire</button>`:''}<button class="btn sm" data-a="pickvac" data-icao="${esc(c)}">Importer</button></div>`}).join('')||'<p class="note">Saisis d\'abord les aérodromes à l\'étape Legs.</p>'}
  <p class="note">Par défaut : pages 1, 2 et 3 pour le départ et l'arrivée ; pages 1 et 2 pour les dégagements. Chaque pastille est une page de la VAC : allumée, elle va dans le dossier ; touche-la pour l'ajouter ou la retirer. « Importer » sert si le téléchargement échoue.</p></div>
@@ -391,7 +393,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(a==='addleg'){f.legs.push(newLeg());f.cur=f.legs.length-1}
  else if(a==='retleg'){const l=cur(),n=newLeg();n.dep=l.dest;n.dest=l.dep;n.speed=l.speed;n.level=l.level;n.eet=l.eet;n.route=(l.route||'').trim().split(/\s+/).reverse().join(' ');f.legs.push(n);f.cur=f.legs.length-1}
  else if(a==='delleg'){f.legs.splice(f.cur,1);f.cur=0}
- else if(a==='newflight'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer ?';setTimeout(()=>{b.textContent='Nouveau vol';delete b.dataset.sure},3000);return}S.flight=newFlight();tab='init';task={};awLists=null;for(let i=0;i<8;i++)fdel('mbimg'+i).catch(()=>{});have.mbimg={}}
+ else if(a==='newflight'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer ?';setTimeout(()=>{b.textContent='Nouveau vol';delete b.dataset.sure},3000);return}S.flight=newFlight();tab='init';task={};awLists=null;for(let i=0;i<8;i++)fdel('mbimg'+i).catch(()=>{});fdel('pibpdf').catch(()=>{});have.mbimg={}}
  else if(a==='alldocs'){AC_DOCS.forEach((d,i)=>f.acdocs[i]=true)}
  else if(a==='allno'){IMSAFE.forEach((d,i)=>f.imsafe[i]='N')}
  else if(a==='pick_folder'){$('#f_folder').click();return}
@@ -409,6 +411,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(a==='rundata'){runData();return}
  else if(a==='runtech'){runTech();return}
  else if(a==='runvac'){runVac(true);return}
+ else if(a==='runnotam'){runNotam();return}
+ else if(a==='openpib'){fget('pibpdf').then(bb=>{if(!bb)return toast('Pas de PIB');const u=URL.createObjectURL(new Blob([bb],{type:'application/pdf'})),l=document.createElement('a');l.href=u;l.target='_blank';document.body.appendChild(l);l.click();l.remove()});return}
  else if(a==='adfill'){adFill(b.dataset.icao,true).then(r=>{render();toast(r?'Fiche relue dans la VAC':'VAC non téléchargée')});return}
  else if(a==='vacpg'){const v=S.vac[b.dataset.icao],i=+b.dataset.i;v.force=v.force||{};v.force[i]=!vacPages(b.dataset.icao,altOnly(b.dataset.icao)).includes(i)}
  else if(a==='openvac'){openVac(b.dataset.icao);return}
@@ -443,17 +447,31 @@ const vacUrl=(icao,c)=>`https://www.sia.aviation-civile.gouv.fr/media/dvd/eAIP_$
 const flightIcaos=()=>[...new Set(S.flight.legs.flatMap(l=>ROLES.map(r=>l[r[0]]).filter(c=>/^[A-Z]{4}$/.test(c||''))))];
 let pdfjsLib=null;async function pdfjs(){if(!pdfjsLib){try{pdfjsLib=await import('./pdf.min.mjs')}catch(x){throw new Error('fichiers pdf.min.mjs et pdf.worker.min.mjs absents du dépôt GitHub')}pdfjsLib.GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs'}return pdfjsLib}
 // Type de chaque page : APP, ATT, GMC, APDC (cartes) ou TXT (pages de texte)
-function vacKinds(texts){const U=texts.map(t=>t.toUpperCase()),isTxt=u=>/\bTXT\s*0?\d/.test(u)&&!/APPROCHE [AÀ] VUE|ATTERRISSAGE [AÀ] VUE|MOUVEMENTS? [AÀ] LA SURFACE/.test(u);
+function vacKinds(texts){const ft=texts.map(t=>(/AD\s*2\s*[A-Z]{4}\s*(APP|ATT|GMC|APDC|TXT)\s*\d/.exec(t)||[])[1]);if(ft.filter(Boolean).length>=texts.length-1)return ft.map((k,i)=>k||(i?'TXT':'APP'));
+ return vacKinds0(texts)}
+function vacKinds0(texts){const U=texts.map(t=>t.toUpperCase()),isTxt=u=>/AD\s*2\s*[A-Z]{4}\s*TXT\s*\d/.test(u)&&!/APPROCHE [AÀ] VUE|ATTERRISSAGE [AÀ] VUE|MOUVEMENTS? [AÀ] LA SURFACE/.test(u);
  let firstTxt=U.findIndex(isTxt);if(firstTxt<0)firstTxt=U.length;let n=0;
  return U.map((u,i)=>{if(i>=firstTxt&&isTxt(u))return 'TXT';n++;   // tout ce qui précède la première page de texte est une carte
   if(/APPROCHE [AÀ] VUE|\bAPP\s*0\d\b/.test(u))return 'APP';if(/ATTERRISSAGE [AÀ] VUE|\bATT\s*0\d\b/.test(u))return 'ATT';
   if(/APDC|AIRES? DE STATIONNEMENT/.test(u))return 'APDC';if(/\bGMC\b|MOUVEMENTS? [AÀ] LA SURFACE/.test(u))return 'GMC';
   return n===1?'APP':n===2?'ATT':'SOL'})}
-const PJCDN='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/',TXV=2;
+const TXV=3;
 // texte de chaque page ; les cartes utilisent des polices qui ont besoin des tables de caractères (CMap) pour être lues
-async function vacText(u){const lib=await pdfjs(),o={data:u.slice(),cMapUrl:PJCDN+'cmaps/',cMapPacked:true,standardFontDataUrl:PJCDN+'standard_fonts/'};
- let doc;try{doc=await lib.getDocument(o).promise}catch(x){doc=await lib.getDocument({data:u.slice()}).promise}const texts=[];
- for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),tc=await pg.getTextContent();texts.push(tc.items.map(x=>x.str).join(' ').replace(/\s+/g,' '))}return{texts,n:doc.numPages}}
+const W1252={128:'€',130:'‚',132:'„',133:'…',134:'†',135:'‡',137:'‰',139:'‹',140:'Œ',145:'‘',146:'’',147:'“',148:'”',149:'•',150:'–',151:'—',153:'™',155:'›',156:'œ',159:'Ÿ'};
+// Les polices des cartes du SIA nomment leurs caractères « MTnn » (nn = code du caractère) : pdf.js ne sait pas les lire seul.
+// Pages concernées : texte reconstitué à partir des opérations de dessin ; autres pages : extraction normale.
+async function vacPageOps(lib,pg){const ops=await pg.getOperatorList(),O=lib.OPS,out=[];let font=null;
+ const gch=g=>{if(!g||typeof g!=='object')return '';const d=font&&font.differences,m=d&&/^MT(\d+)$/.exec(d[g.originalCharCode]||'');if(m){const c=+m[1];return W1252[c]||String.fromCharCode(c)}return g.unicode||''};
+ for(let i=0;i<ops.fnArray.length;i++){const fn=ops.fnArray[i],a=ops.argsArray[i];
+  if(fn===O.setFont){try{font=pg.commonObjs.get(a[0])}catch(e){font=null}}
+  else if(fn===O.showText||fn===O.showSpacedText){let s2='';for(const g of a[0]){if(typeof g==='number'){if(g<-250)s2+=' '}else s2+=gch(g)}out.push(s2)}
+  else if(fn===O.nextLineShowText||fn===O.nextLineSetSpacingShowText)out.push((a[a.length-1]||[]).map(gch).join(''))}
+ return out.join(' ').replace(/\s+/g,' ').trim()}
+async function vacText(u){const lib=await pdfjs(),doc=await lib.getDocument({data:u.slice(),fontExtraProperties:true,disableFontFace:true,isEvalSupported:false}).promise,texts=[];
+ for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),tc=await pg.getTextContent();let mt=false;
+  try{await pg.getOperatorList();mt=[...new Set(tc.items.map(x=>x.fontName))].some(f=>{try{const o=pg.commonObjs.get(f);return o&&o.differences&&o.differences.some(n=>/^MT\d+$/.test(n||''))}catch(e){return false}})}catch(e){}
+  texts.push(mt?await vacPageOps(lib,pg):tc.items.map(x=>x.str).join(' ').replace(/\s+/g,' '))}
+ return{texts,n:doc.numPages}}
 // relit le texte des VAC déjà téléchargées avec une version plus ancienne de l'app
 async function vacRetext(){for(const c of Object.keys(S.vac||{})){const v=S.vac[c];if(v.tx===TXV)continue;const b=await fget('vac_'+c).catch(()=>null);if(!b)continue;
   try{const{texts}=await vacText(new Uint8Array(b));await fput('vactxt_'+c,JSON.stringify(texts));v.tx=TXV;save()}catch(x){}}}
@@ -481,7 +499,7 @@ let vacPick='';
 function vacPages(icao,alt){const v=(S.vac||{})[icao];if(!v)return[];const F=v.force||{};return v.kinds.map((k,i)=>i).filter(i=>F[i]!=null?F[i]:i<(alt?2:3))}   // par défaut : pages 1, 2, 3 pour départ et arrivée ; pages 1, 2 pour les dégagements
 const altOnly=c=>!S.flight.legs.some(l=>l.dep===c||l.dest===c);
 // ---- Lecture du texte des pages TXT de la VAC (bilingue) : on ne garde que l'anglais ----
-const VAC_HEADS=[['cond',/AD operating conditions\s+Conditions d.utilisation de l.AD/i],['haz',/Air navigation hazards\s+Dangers [aà] la navigation a[ée]rienne/i],
+const VAC_HEADS=[['cond',/AD operating conditions\s+Conditions d.utilisation de l.AD/i],['haz',/Air navigation hazards?\s+Dangers? [aà] la navigation a[ée]rienne/i],['handling',/Handling\s+Services?\s+(?:Services d.)?assistance/i],['various',/(?:Various|Special) activities\s+Activit[ée]s diverses/i],['patterns',/Patterns\s+Circuits en vol/i],
  ['proc',/Procedures and special instructions\s+Proc[ée]dures et consignes particuli[èe]res/i],['noise',/Noise abatement procedures?\s+Proc[ée]dures? (?:de )?moindre bruit/i],
  ['circ',/Circling limitations[^.]{0,40}?Restrictions des tours de piste/i],['pts',/Position of ACFT and HEL report\s+Positions des points de report/i],
  ['arr',/(?:Incoming Flights|Arrivals)\s+Arriv[ée]es/i],['arr',/Arrival(?: and transit)? procedures\s+Proc[ée]dures d.arriv[ée]e(?: et de transit)?/i],
@@ -494,10 +512,32 @@ const EN_W=/(?:^|[\s('"“-])(?:the|of|and|to|is|are|with|for|on|at|by|from|must
 function vacLang(s){const fr=(s.match(FR_W)||[]).length+(s.match(/[éèêàùçôîûœ]|[dlnsDLNS][’'][a-zéèA-Z]/g)||[]).length*1.5,en=(s.match(EN_W)||[]).length;return fr>en?'fr':en>fr?'en':'?'}
 // découpe en phrases puis ne garde que les phrases anglaises (et, pour les lignes neutres, la première occurrence)
 function vacEnglish(t){const seen=new Set(),out=[];t=t.replace(/←/g,' ').replace(/\s+/g,' ').trim();
- t.split(/(?<=[.;])\s+(?=[-•–A-ZÀ-Ý0-9"«“(])|(?<=:)\s+(?=[A-ZÀ-Ý(])|(?<=\))\s+(?=[A-ZÀ-Ý(])|\s+(?=[•])|\s+(?=- [A-ZÀ-Ý0-9])/).forEach(s=>{s=s.trim();if(!s)return;const l=vacLang(s);if(l==='fr')return;
+ t.split(/(?<=[.;])\s+(?=[-•–A-ZÀ-Ý0-9"«“(])|(?<=:)\s+(?=[A-ZÀ-Ý(])|(?<=\d)\s+(?=[A-ZÀ-Ý][a-zà-ÿ]{3,}\s)|(?<=\))\s+(?=[A-ZÀ-Ý(])|\s+(?=[•])|\s+(?=- [A-ZÀ-Ý0-9])/).forEach(s=>{s=s.trim();if(!s)return;const l=vacLang(s);if(l==='fr')return;
   const k=s.toLowerCase().replace(/[^a-z0-9]/g,'').replace(/(\d)(?=\d)/g,'$1');if(l==='?'){if(seen.has(k))return;if(/^(?:Minima MTO|Arriv[ée]e|D[ée]part|Piste)\b/.test(s))return}seen.add(k);out.push(s)});
  // un intitulé terminé par « : » est rattaché à la phrase qui le suit
  const mg=[];out.forEach(s=>{const p=mg[mg.length-1];if(p&&/:$/.test(p))mg[mg.length-1]=p+' '+s;else mg.push(s)});return mg.filter(s=>!/:$/.test(s)||s.length>40)}
+// Tableau des pistes (page de texte ou carte d'atterrissage) : désignations et QFU dans l'ordre du tableau
+function vacRwyTable(texts){const VALID=r=>{const n=+r.slice(0,2);return n>=1&&n<=36};
+ for(const pass of ['txt','chart'])for(const p of texts){const isTxt=/AD\s*2\s*[A-Z]{4}\s*TXT\s*\d/.test(p);if((pass==='txt')!==isTxt)continue;
+  let k=p.search(/Dimensions?\b/);if(k<0)continue;const win=p.slice(Math.max(0,k-450),k+750);
+  const toks=win.split(/\s+/),des=[],qf=[],nat=[];let m;
+  toks.forEach((t,i)=>{if(/^\d{2}[LRC]?$/.test(t)&&VALID(t)&&!/^(x|m|ft|°|%)/.test(toks[i+1]||'')&&!des.includes(t))des.push(t);
+   if(/^\d{3}$/.test(t)&&+t<=360&&!/^°/.test(toks[i+1]||''))qf.push(+t)});
+  const nre=/(Non\s+rev[êe]tue|Unpaved|Rev[êe]tue|Paved)/gi;let last='';while((m=nre.exec(win))){const v=/non|unpaved/i.test(m[1])?'U':'P';if(/Paved|Unpaved/i.test(m[1])&&last)continue;nat.push(v);last=/Rev/i.test(m[1])?m[1]:'';if(/Paved|Unpaved/i.test(m[1]))last=''}
+  // paires réciproques (17/35, 13L/31R…)
+  const pairs=[];des.forEach(d=>{if(pairs.some(p2=>p2.includes(d)))return;const n=(+d.slice(0,2)+17)%36+1,s=d[2]?{L:'R',R:'L',C:'C'}[d[2]]:'',o=String(n).padStart(2,'0')+s;if(des.includes(o))pairs.push([d,o])});
+  if(!pairs.length)continue;const used=new Set(),rwy=[],qfu=[];
+  pairs.forEach((pr,i)=>{if(nat[i]==='U')return;pr.forEach(d=>{const h=+d.slice(0,2)*10;let j=qf.findIndex((q,ix)=>!used.has(ix)&&Math.min(Math.abs(q-h),360-Math.abs(q-h))<=9);rwy.push(d);if(j>=0){used.add(j);qfu.push(String(qf[j]).padStart(3,'0'))}else qfu.push('')})});
+  if(rwy.length&&qfu.every(Boolean))return{rwy,qfu}}
+ return null}
+// Avertissements imprimés sur les cartes (survol dangereux, WARNING / CAUTION, hot spots) : partie anglaise
+function vacChartWarn(texts){const out=[];const add=s=>{s=s.replace(/\s+/g,' ').trim().replace(/^(?:CAUTION|WARNINGS?)\s*/i,'').replace(/^(HS\s?\d+\s*:\s*)+/i,'Hot spot: ');
+  s=s.split(/(?<=\.)\s+/).filter(x=>vacLang(x)!=='fr').join(' ');if(s.length<22||/^\S*\s*\d+\s*m\.?$|^Hot Spot \d/i.test(s)||out.some(x=>x.includes(s)))return;const k=s.toLowerCase().replace(/[^a-z0-9]/g,'');if(s.length>8&&!out.some(x=>x.toLowerCase().replace(/[^a-z0-9]/g,'')===k))out.push(s)};
+ texts.forEach(p=>{if(/AD\s*2\s*[A-Z]{4}\s*TXT\s*\d/.test(p))return;let m;
+  const r1=/Dangerous over\s?flight under\s*:\s*([0-9A-Z ]{3,40}?(?:AMSL|ASFC)(?:\s+\d+\s+(?:AMSL|ASFC))?)/gi;while((m=r1.exec(p.replace(/o v erflight/g,'overflight'))))add('Dangerous overflight under '+m[1]);
+  const r2=/(?:WARNINGS?|CAUTION)\b/g;
+  while((m=r2.exec(p))){vacEnglish(p.slice(Math.max(0,m.index-260),m.index+900).replace(/\s\/\s/g,'. ')).forEach(s=>{if(/\b(RWY|TWY|holding|apron|taxi|crews?|ACFT|helicopter|hot spot|HS\s?\d)\b/i.test(s)&&!/^(?:LEGEND|KEY)/i.test(s))add(s.replace(/^HS\s?\d\s*:\s*/,'Hot spot: '))})}});
+ return out.slice(0,6)}
 function vacParse(texts,icao,db){const pages=texts.filter(t=>new RegExp('AD\\s*2\\s*'+icao+'\\s*TXT','i').test(t)||/\bTXT\s*0?\d/.test(t)&&/©/.test(t));if(!pages.length)return null;
  // nom de l'aérodrome en tête de chaque page et pied de page retirés
  const w0=pages.map(p=>p.trim().split(' '));let n=0;while(pages.length>1&&n<6&&w0.every(w=>w[n]&&w[n]===w0[0][n]&&w[n]===w[n].toUpperCase()))n++;
@@ -506,29 +546,29 @@ function vacParse(texts,icao,db){const pages=texts.filter(t=>new RegExp('AD\\s*2
  const sec={};hits.forEach((h,j)=>{const nx=hits[j+1];const body=(h.lab?h.lab+' : ':'')+full.slice(h.e,nx?nx.i:full.length);sec[h.k]=(sec[h.k]?sec[h.k]+' ':'')+body});
  const en=k=>sec[k]?vacEnglish(sec[k]):[];
  // QFU : tableau des pistes (QFU QFU piste piste) ; sinon numéros de piste cités dans le texte
- const qfu=[],rwy=[];let m,src='';const all=texts.join(' ').replace(/\s+/g,' '),re=/\b(\d{3}) (\d{3}) (\d{2}[LRC]?) (\d{2}[LRC]?)(?=\s|$)/g;   // tableau des pistes : page de texte ou carte d'atterrissage
+ const tb=vacRwyTable(texts),qfu=tb?tb.qfu.slice():[],rwy=tb?tb.rwy.slice():[];let m,src=tb?'vac':'';const all=texts.join(' ').replace(/\s+/g,' '),re=/\b(\d{3}) (\d{3}) (\d{2}[LRC]?) (\d{2}[LRC]?)(?=\s|$)/g;   // tableau des pistes : page de texte ou carte d'atterrissage
  const NOAV=/Non Rev[êe]tue|Unpaved|planeur|glider|ULM|microlight|\bHEL\b|h[ée]lico/i;
- while((m=re.exec(all))){const a=+m[1],b=+m[2];if(NOAV.test(all.slice(Math.max(0,m.index-45),m.index)))continue;if(a<=360&&b<=360&&Math.abs(Math.abs(a-b)-180)<=3&&Math.abs(Math.round(a/10)%36-(+m[3].slice(0,2))%36)<=1){[m[1],m[2]].forEach(q=>qfu.includes(q)||qfu.push(q));[m[3],m[4]].forEach(r=>rwy.includes(r)||rwy.push(r));src='vac'}}
+ while(!tb&&(m=re.exec(all))){const a=+m[1],b=+m[2];if(NOAV.test(all.slice(Math.max(0,m.index-45),m.index)))continue;if(a<=360&&b<=360&&Math.abs(Math.abs(a-b)-180)<=3&&Math.abs(Math.round(a/10)%36-(+m[3].slice(0,2))%36)<=1){[m[1],m[2]].forEach(q=>qfu.includes(q)||qfu.push(q));[m[3],m[4]].forEach(r=>rwy.includes(r)||rwy.push(r));src='vac'}}
  // tableau illisible : base mondiale des pistes (OurAirports), pistes revêtues en priorité
  if(!rwy.length&&db&&db.length){const pv=db.filter(r=>r.paved),use=pv.length?pv:db;use.forEach(r=>[r.le,r.he].forEach(x=>{if(x&&!rwy.includes(x))rwy.push(x)}));src='db'}
  if(!rwy.length){src='txt';const got=new Set(),r2=/(?:RWYs?|QFU|[Pp]istes?)\s*(\d{2}[LRC]?)(?![\dLRC])(?:\s*\/\s*(\d{2}[LRC]?)(?![\d]))?/g;
   while((m=r2.exec(full))){if(NOAV.test(full.slice(Math.max(0,m.index-45),m.index)))continue;[m[1],m[2]].forEach(r=>{if(r&&+r.slice(0,2)>=1&&+r.slice(0,2)<=36)got.add(r)})}
   const opp=r=>{const n=(+r.slice(0,2)+17)%36+1,sd={L:'R',R:'L',C:'C'}[r[2]]||'';return String(n).padStart(2,'0')+sd};[...got].forEach(r=>got.add(opp(r)));[...got].forEach(r=>{if(/[LR]$/.test(r))got.add(r.slice(0,2)+(r[2]==='L'?'R':'L'))});   // pistes parallèles : la VAC ne cite souvent qu'un des deux côtés
   [...got].filter(r=>!(r.length===2&&[...got].some(x=>x.length===3&&x.startsWith(r)))).sort((a,b)=>+a.slice(0,2)-+b.slice(0,2)||a.localeCompare(b)).forEach(r=>rwy.push(r))}
- let haz=en('haz');{const cut=haz.findIndex(s=>/^(?:OBST\b|\d\s*\/|OBSTACLES?\b|PENETRATING)/i.test(s));if(cut>=0)haz=haz.slice(0,cut)}haz=haz.filter(s=>!/see AIP ENR/i.test(s)).slice(0,7);   // la liste détaillée des obstacles n'est pas recopiée
+ let haz=en('haz');{const cut=haz.findIndex(s=>/^(?:OBST\b|\d\s*\/|OBSTACLES?\b|PENETRATING)/i.test(s));if(cut>=0)haz=haz.slice(0,cut)}haz=haz.slice(0,8);const warn=vacChartWarn(texts);   // la liste détaillée des obstacles n'est pas recopiée
  if(sec.radio)sec.radio=sec.radio.split(/\s[A-Z][A-Z' -]{5,} : [A-ZÉÈÀ][A-ZÉÈÀ' -]{5,} :/)[0];
  const svfr=en('svfr'),vis=/ACFT\s*:\s*VIS\s*(\d{3,4})\s*m/i.exec(sec.svfr||'');
  const ctl=/\bTWR\b|\bCTR\b|ATC clearance/.test(full),afis=/\bAFIS\b/.test(full)&&!/\bTWR\b/.test(full);
  let radio=en('radio').concat(en('transit'));{let last=-1;radio.forEach((s,i)=>{if(/A7600|TKOF|\bCTR\b|clearance|\bland|TRANSIT|\bARR\b|\bDEP\b|radio|circuit|pattern/i.test(s))last=i});radio=radio.slice(0,last+1)}
  const vm=/VAR\s*:?\s*(\d{1,2}(?:[.,]\d)?)\s*°\s*([EW])/i.exec(all),magvar=vm?(+vm[1].replace(',','.'))*(vm[2].toUpperCase()==='E'?1:-1):null;   // déclinaison magnétique imprimée sur la carte
- return{src,magvar,qfu:qfu.slice(0,4),rwy:rwy.slice(0,4),haz,radio,svfr,svfrVis:vis?+vis[1]:0,dep:en('dep'),arr:en('arr'),cash:/CASH\s*:|Collaborative Aerodrome Safety Highlights/i.test(full),controlled:ctl&&!afis,keys:Object.keys(sec)}}
+ return{warn,src,magvar,qfu:qfu.slice(0,4),rwy:rwy.slice(0,4),haz,radio,svfr,svfrVis:vis?+vis[1]:0,dep:en('dep'),arr:en('arr'),cash:/CASH\s*:|Collaborative Aerodrome Safety Highlights/i.test(full),controlled:ctl&&!afis,keys:Object.keys(sec)}}
 // Procédure choisie (ex. WD2, WL1, AW) : phrase anglaise de la VAC qui la décrit ; sinon le point lui-même
 function vacProc(list,code){code=(code||'').trim();if(!code)return'';const re=new RegExp('(?:^|[^A-Z0-9])'+code.toUpperCase().replace(/[^A-Z0-9]/g,'')+'(?![A-Z0-9])');
  let i=list.findIndex(s=>re.test(s.toUpperCase())&&/^(?:[-•]\s*)?(?:DEP|ARR|Departure|Arrival)\b/i.test(s));if(i<0)return code;   // pas de procédure publiée à ce nom : on écrit le point
  const out=[list[i]];if(!/^[-•]/.test(list[i]))for(let j=i+1;j<list.length&&out.length<3;j++){if(/^(?:[-•]|DEP\b|ARR\b|After TKOF|Arrival|Departure|With ATC|\d\.)/i.test(list[j]))break;out.push(list[j])}return out.join(' ').replace(/^[-•]\s*/,'')}
 // Texte de panne radio de Cannes : celui du dossier de l'école (pas celui de la VAC)
 const LFMD_RADIO=['Outside CTR\n* If arriving from Corsica or via the Nice CTR:\n   * (SB 1000 ft) SA 2000 ft overhead at 2000 ft descend to 1500 ft west of the airfield for overhead joining, then integrate into the downwind leg for the active runway 17/35.\n* Other arrivals:\n   * Arrival via WL1, then integrate into the downwind leg for the active runway 17/35.','Inside CTR\n* In the aerodrome traffic circuit:\n   * Continue until full stop landing.\nOn departure\n* Exit the CTR and return via WL1.\nOn arrival\n* Follow the last clearance received, then join the circuit.'];
-const VACV=4,RADIO_STD='Squawk A7600. Continue in VMC, land at the nearest suitable aerodrome and report arrival to the appropriate ATS unit by the fastest means.';
+const VACV=7,RADIO_STD='Squawk A7600. Continue in VMC, land at the nearest suitable aerodrome and report arrival to the appropriate ATS unit by the fastest means.';
 const CASH_URL='https://www.ecologie.gouv.fr/politiques-publiques/collaborative-aerodrome-safety-highlights-cash';
 const asc=t=>String(t||'').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/<[—–-]+>/g,'<->').replace(/[—–]/g,'-').replace(/’/g,"'");
 // Remplit la fiche d'un aérodrome à partir du texte de sa VAC (modifiable ensuite dans l'étape Aérodromes)
@@ -565,6 +605,33 @@ V.ad=()=>{const f=S.flight,ad=f.ad||{},cs=flightIcaos();if(!cs.length)return '<d
  ${ta('Radiocommunication failure','flight.ad.'+c+'.radio',5,'Non publié sur la VAC')}${a.radio2?ta('Radiocommunication failure, colonne de droite','flight.ad.'+c+'.radio2',4):''}
  ${ta('Threats','flight.ad.'+c+'.threats',5,'Aucun danger publié sur la VAC')}`:`<p class="note">${v?'Appuie sur « Relire la VAC » pour remplir cette fiche.':'Télécharge d\'abord la VAC à l\'étape Données.'}</p>`}</div>`}).join('')}
  <p class="note">Ces textes viennent des pages de texte de la VAC, en anglais uniquement. Relis-les : la lecture est automatique et peut se tromper. Ce que tu modifies ici est ce qui sera écrit dans le dossier.</p>`};
+// ---- NOTAM : PIB route étroite de SOFIA-Briefing (mêmes requêtes que la page « Préparation de vol » du site) ----
+function sofiaUuid(){let dt=Date.now();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=(dt+Math.random()*16)%16|0;dt=Math.floor(dt/16);return(c==='x'?r:(r&3|8)).toString(16)})}
+const qenc=o=>Object.entries(o).flatMap(([k,v])=>Array.isArray(v)?v.map(x=>encodeURIComponent(k+'[]')+'='+encodeURIComponent(x)):[encodeURIComponent(k)+'='+encodeURIComponent(v)]).join('&');
+// un seul PIB pour tout le vol, comme le dossier météo : route du leg aller, tous les dégagements et les autres terrains du vol en dégagement
+function pibParams(){const f=S.flight,l=f.legs[0],ok=c=>/^[A-Z]{4}$/.test(c||'');const route=[l.dep,l.dest].filter(ok);
+ const alt=[...new Set(f.legs.flatMap(x=>[x.toalt,x.alt1,x.alt2,x.dep,x.dest]).filter(c=>ok(c)&&!route.includes(c)))];
+ const t=/^(\d{1,2}):?(\d{2})$/.exec((l.eobt||'').trim()),d=f.dof||new Date().toISOString().slice(0,10);
+ const vf=new Date(d+'T'+(t?t[1].padStart(2,'0')+':'+t[2]:'08:00')+':00Z');if(vf<new Date())vf.setTime(Date.now()+60000);
+ const n=S.settings.notam||{},up=String(n.fl_upper||'115').padStart(3,'0');
+ return{route,alt,valid_from:vf.toISOString().replace(/\.\d{3}Z$/,'Z'),duration:n.duration||'1200',traffic:'V',fl_lower:'000',fl_upper:up,width:String(n.width||15),radiusAD:String(n.radius||30)}}
+function pibIds(o,acc=[]){if(Array.isArray(o))o.forEach(x=>pibIds(x,acc));else if(o&&typeof o==='object'){if(o.id!=null&&(o.nof||o.series||o.qLine||o.itemE))acc.push(String(o.id));Object.values(o).forEach(v=>{if(v&&typeof v==='object')pibIds(v,acc)})}return[...new Set(acc)]}
+async function fetchNotam(set){const P=pibParams();if(P.route.length<2){set('notam','ko','départ ou arrivée du leg 1 manquant');return}
+ set('notam','run','SOFIA : demande du PIB route '+P.route.join(' → ')+'…');const uuid=sofiaUuid(),SOF=SO+'/sofia',ref=SO+'/sofia/pages/prepavol.html';
+ await relay(ref);await relay(SOF,{body:qenc({':operation':'postlanguage','_charset_':'UTF-8',lang:'en'}),referer:ref}).catch(()=>{});
+ const req={':operation':'postNarrowRoutePibRequest',valid_from:P.valid_from,duration:P.duration,traffic:P.traffic,fl_lower:P.fl_lower,fl_upper:P.fl_upper,width:P.width,radiusAD:P.radiusAD,route:P.route,alt:P.alt,uuid,isFromSofia:'true'};
+ const r=await relay(SOF,{body:qenc(req),referer:ref}),txt=await r.text();captured.sofia_pib_requete=qenc(req);captured.sofia_pib_reponse=txt.slice(0,400000);
+ let pib=null;try{const j=JSON.parse(txt);pib=JSON.parse(j['status.message'])}catch(x){}
+ if(!pib){set('notam','ko','SOFIA n\'a pas renvoyé de PIB (statut '+r.status+') : envoie le fichier de mise au point');return}
+ const ids=pibIds(pib),nb=pib.nbNotams!=null?pib.nbNotams:ids.length;set('notam','run',nb+' NOTAM reçus, création du PDF…');
+ const pdfReq={':operation':'NarrowRoutePibPdf',selected:ids,adep:P.route[0],ades:P.route[P.route.length-1],alt:P.alt,waypoints:[],radius:P.radiusAD,corridor:P.width,fl_lower:P.fl_lower,fl_upper:P.fl_upper,title:'prepa_roadnotam',duration:P.duration,validFrom:P.valid_from,uuid,isFromSofia:'true',isFlightRecord:'false'};
+ await relay(SO+'/content/sofia/NarrowRoutePibPdf',{body:qenc(pdfReq),referer:ref});
+ const g=await relay(SO+'/content/sofia/NarrowRoutePibPdf?'+qenc({':operation':'NarrowRoutePibPdf',uuid,isFromSofia:'true'}),{referer:ref}),b=await g.bytes(),u=new Uint8Array(b);
+ if(String.fromCharCode(u[0],u[1],u[2],u[3])!=='%PDF'){captured.sofia_pib_pdf_reponse=new TextDecoder().decode(u.slice(0,8000));set('notam','ko',nb+' NOTAM reçus mais pas de PDF : envoie le fichier de mise au point');return}
+ const doc=await PDFLib.PDFDocument.load(b,{ignoreEncryption:true});await fput('pibpdf',b);
+ S.flight.notam={nb,pages:doc.getPageCount(),route:P.route.join('-'),alt:P.alt,time:new Date().toISOString().slice(11,16)+' UTC',sup:[...new Set((txt.match(/SUP\s*AIP\s*\d{1,3}\s*\/\s*\d{2}/gi)||[]).map(x=>x.replace(/\s+/g,' ').toUpperCase()))]};save();
+ set('notam','ok',`${nb} NOTAM, PIB de ${S.flight.notam.pages} pages (${P.route.join(' → ')}, ${P.alt.length} dégagements)`)}
+async function runNotam(){const set=(k,s2,m)=>{task[k]={s:s2,m};if(tab==='data')render()};try{await fetchNotam(set)}catch(x){set('notam','ko',x.message)}}
 function loadJs(src){return new Promise((ok,ko)=>{if(window.JSZip)return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>ko(new Error('fichier jszip.min.js absent du dépôt GitHub'));document.head.appendChild(e)})}
 // Remplit le vrai fichier Excel de l'école (formules et graphique intacts) avec les valeurs du leg
 async function mbFill(l){const buf=await fget('mbxlsx');if(!buf)throw new Error('xlsx');const m=mbCalc(l);if(!m)throw new Error('calc');await loadJs('jszip.min.js');
@@ -611,7 +678,8 @@ async function runData(){task={};const c=S.conn,set=(k,s2,m)=>{task[k]={s:s2,m};
  if(!task.ex)task.ex={s:'idle',m:'à la demande : bouton « Lire le tech log » ci-dessous'};if(!task.tech)task.tech={s:'idle',m:''};
  set('sofia','run','vérification…');
  try{const r=await relay('https://sofia-briefing.aviation-civile.gouv.fr/sofia/pages/homepage.html');set('sofia',r.status===200?'ok':'ko',r.status===200?'site accessible, sans identifiant':'réponse '+r.status)}catch(x){set('sofia','ko',x.message)}
- try{await fetchVac(set)}catch(x){set('vac','ko',x.message)}}
+ try{await fetchVac(set)}catch(x){set('vac','ko',x.message)}
+ try{await fetchNotam(set)}catch(x){set('notam','ko',x.message)}}
 // METAR / TAF : même requête que le champ « OPMETS » du site ; dossiers : listes favoris et récents du compte
 function parseOpmet(html){const txt=html.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/[ \t]+/g,' '),out={};
  const re=/(METAR|SPECI|TAF(?: AMD| COR)?|[A-Z ]*TAF)?\s*:?\s*\b([A-Z]{4}) (\d{6}Z) ([^=]{4,900})=/g;let m;
@@ -819,7 +887,8 @@ async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
  const fu=await fget('fuel'),fuDoc=fu?await PDFDocument.load(fu,{ignoreEncryption:true}):null;
  {const d=f.dossier,b=d&&d.pages?await fget('wxpdf'):null;if(b){const wd=await PDFDocument.load(b,{ignoreEncryption:true});(await out.copyPages(wd,wd.getPageIndices())).forEach(pg=>out.addPage(pg))}}   // dossier météo Aeroweb
  for(const l of f.legs)drawWeather(await add(tpl,2),l);         // une page Weather par leg
- await add(tpl,3);                                              // NOTAMs
+ {const T=await add(tpl,3),n=f.notam;if(n&&n.pages){T.tick(540,250,BLACK);T.tick(540,270,BLACK);T.text('Route PIB SOFIA '+n.route+' : '+n.nb+' NOTAM ('+n.time+')',{x:175,y:256,size:8});T.text('FIR NOTAM included in the route PIB',{x:175,y:276,size:8});if(n.sup&&n.sup.length)T.text(n.sup.join(', '),{x:175,y:296,size:8})}
+  const pb=await fget('pibpdf');if(pb){const pd=await PDFDocument.load(pb,{ignoreEncryption:true});(await out.copyPages(pd,pd.getPageIndices())).forEach(pg=>out.addPage(pg))}}   // NOTAMs + PIB
  {const cache={},charts=async(icao,alt)=>{const idx=vacPages(icao,alt);if(!idx.length)return;if(!(icao in cache)){const b=await fget('vac_'+icao);cache[icao]=b?await PDFDocument.load(b,{ignoreEncryption:true}):null}
    const d=cache[icao];if(d)(await out.copyPages(d,idx.filter(i=>i<d.getPageCount()))).forEach(pg=>out.addPage(pg))};
   // Route details : page de l'école puis cartes de l'aérodrome ; le départ d'un leg n'est pas répété s'il est l'arrivée du leg précédent
