@@ -119,6 +119,7 @@ table.t input{height:42px}
 <input type="file" id="f_folder" accept="application/pdf" hidden>
 <input type="file" id="f_fpl" accept="application/pdf" hidden>
 <input type="file" id="f_fuel" accept="application/pdf" hidden>
+<input type="file" id="f_mb" accept="application/pdf" hidden>
 <input type="file" id="f_backup" accept="application/json" hidden>
 <script src="pdf-lib.min.js"></script>
 <script>
@@ -130,7 +131,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='18';
+const KEY='ff-v2',APPV='20';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -140,7 +141,7 @@ const SAFETY=[['FIRST-AID KIT','Y'],['SUPPLEMENTAL OXYGEN','N'],['HAND FIRE EXTI
 const FOURR=['Reglementary','Rentable','Realisable','Reasonable'];
 // Tableau « équipements avions » de l'école (codes 10a / 10b, renforcement GNSS, PBN)
 function ac(model,icao,a,b,gnss,pbn){return{model,icao,eq10a:a,eq10b:b,gnss,pbn,colour:''}}
-const MB_LIST={'F-GUVQ':[802,1934.09],'F-GUVN':[805.2,1935.64],'F-HDAI':[839,2047.14],'F-HDAZ':[834,2033.71],'F-HBOX':[840.5,2052.08],'F-HEAR':[805.3,1943.10],'F-HOVE':[846,2053.81],'F-GZMP':[849,2078.83]};
+const MB_LIST={'F-GUVQ':[802,1934.09],'F-GUVN':[805.2,1935.64],'F-HDAI':[839,2047.14],'F-HDAZ':[834,2033.71],'F-HBOX':[840.5,2052.08],'F-HEAR':[805.3,1943.10],'F-HOVE':[846,2053.81],'F-GZMP':[849,2078.825]};
 const MB0={armFront:2.30,armRear:3.25,armBag:3.65,armFuel:2.63,maxMass:1150,maxBag:30,fwdLow:2.40,fwdBreak:980,fwdHigh:2.465,aft:2.59};
 const FLEET={
  'F-HEAR':ac('DA-40 GNS','DA40','SGY','B1','ABAS',''),'F-GUVN':ac('DA-40 GNS','DA40','SGY','B1','ABAS',''),'F-GUVQ':ac('DA-40 GNS','DA40','SGY','B1','ABAS',''),
@@ -167,7 +168,7 @@ const DB=new Promise((res,rej)=>{const r=indexedDB.open('ff-files',1);r.onupgrad
 async function fput(k,v){const db=await DB;return new Promise((res,rej)=>{const t=db.transaction('files','readwrite');t.objectStore('files').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 async function fget(k){const db=await DB;return new Promise((res,rej)=>{const r=db.transaction('files').objectStore('files').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 let have={folder:false,fpl:false,fuel:false};
-async function refreshHave(){try{have.folder=!!(await fget('folder'));have.fpl=!!(await fget('fpl'));have.fuel=!!(await fget('fuel'))}catch(e){}}
+async function refreshHave(){try{have.folder=!!(await fget('folder'));have.fpl=!!(await fget('fpl'));have.fuel=!!(await fget('fuel'));have.mb=!!(await fget('mb'))}catch(e){}}
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -330,6 +331,7 @@ V.set=()=>`<div class="row" style="margin-bottom:12px"><button class="btn sm" da
  <div class="check"><span class="grow">Flight Planning Folder v2.0 <small>(17 pages)</small></span><span class="pill ${have.folder?'ok':'no'}">${have.folder?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_folder">Choisir</button></div>
  <div class="check"><span class="grow">Formulaire de plan de vol <small>(ICAO FPL, cerfa 14806)</small></span><span class="pill ${have.fpl?'ok':'no'}">${have.fpl?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_fpl">Choisir</button></div>
  <div class="check"><span class="grow">Part-CAT Fuel Planning DA40 <small>(v4.0, 1 page)</small></span><span class="pill ${have.fuel?'ok':'no'}">${have.fuel?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_fuel">Choisir</button></div>
+ <div class="check"><span class="grow">Mass &amp; Balance DA40 D <small>(v2.7, feuille verte, 1 page)</small></span><span class="pill ${have.mb?'ok':'no'}">${have.mb?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_mb">Choisir</button></div>
  <p class="note">Ces documents appartiennent à l'école : ils ne sont pas publiés sur GitHub, l'app les garde en local.</p></div>
 <div class="card"><h2>Valeurs permanentes du plan de vol</h2><div class="grid w">
  ${F('Déposé par','settings.filedBy')}${F('Téléphone (remarques)','settings.phone',{mode:'tel'})}${F('Operator (OPR/)','settings.operator',{up:1})}
@@ -380,6 +382,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(a==='pick_folder'){$('#f_folder').click();return}
  else if(a==='pick_fpl'){$('#f_fpl').click();return}
  else if(a==='pick_fuel'){$('#f_fuel').click();return}
+ else if(a==='pick_mb'){$('#f_mb').click();return}
  else if(a==='testconn'){testConn();return}
  else if(a==='settings'){go('set');return}
  else if(a==='back'){go(prevTab||'init');return}
@@ -399,6 +402,7 @@ async function loadTpl(input,key,pages){const file=input.files[0];input.value=''
 $('#f_folder').addEventListener('change',e=>loadTpl(e.target,'folder',17));
 $('#f_fpl').addEventListener('change',e=>loadTpl(e.target,'fpl',1));
 $('#f_fuel').addEventListener('change',e=>loadTpl(e.target,'fuel',1));
+$('#f_mb').addEventListener('change',e=>loadTpl(e.target,'mb',1));
 $('#f_backup').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d&&d.flight&&d.aircraft){S=d;save();render();toast('Données restaurées')}else toast('Fichier non reconnu')}catch(x){toast('Fichier illisible')}};r.readAsText(file)});
 function dl(blob,name){const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 
@@ -578,6 +582,21 @@ function drawFpl(T,l){const p=fplOf(l),B=(s,x0,x1,n,y)=>T.boxes(s,x0,x1,n,y,12),
  B('00',94.8,130.8,2,698.5);
  K(p.colour,{x:99,y:730.5,maxW:460});K(p.phone,{x:99,y:757.5,maxW:420});K(p.pic,{x:99,y:784.5,maxW:355});K(p.filedBy,{x:34,y:815,maxW:160})}
 
+function drawMB(T,l,page){const m=mbCalc(l);T.text(S.flight.reg||'',{x0:310.2,x1:403.6,y:125.6,size:13,bold:true});if(!m)return;
+ const H=page.getHeight(),{rgb}=PDFLib,BLU=[0,0,1],k=(v,d)=>v==null||isNaN(v)?'':(Math.round(v*10**d+1e-6)/10**d).toFixed(d).replace('.',',');
+ const Y=i=>181.7+i*23.5,MA=(v,i,b,c)=>T.text(v,{x0:226,x1:310.2,y:Y(i),size:10,bold:b,color:c}),AR=(v,i,c)=>T.text(v,{x0:310.2,x1:403.6,y:Y(i),size:10,bold:true,color:c}),MO=(v,i,b,c)=>T.text(v,{x0:417,x1:497,y:Y(i),size:10,bold:b,color:c});
+ // mêmes cases que la feuille de calcul de l'école : masse, bras, moment
+ m.rows.forEach((r,i)=>{MA(k(r[1],1),i);MO(k(r[3],i?1:2),i)});
+ MA(k(m.tom,1),5,true);AR(k(m.tocg,2),5);MO(k(m.tomo,1),5,true);
+ MA(k(m.burn,1),6);MO(k(m.burn*S.settings.mb.armFuel,1),6);
+ MA(k(m.lm,1),7,true,BLU);AR(k(m.lcg,2),7,BLU);MO(k(m.lmo,1),7,true,BLU);
+ // tracé sur le diagramme : axe X 2,35 m -> 2,60 m, axe Y 850 kg -> 1150 kg
+ const X=c=>162.7+(Math.min(2.6,Math.max(2.35,c))-2.35)*1271.6,Yk=w=>611.3-(Math.min(1150,Math.max(850,w))-850)*.63967;
+ const tr=(w,c,colr,off,mark)=>{const x=X(c)+off,y=Yk(w),col=rgb(colr[0],colr[1],colr[2]),o={thickness:1.4,color:col,dashArray:[4,2.5]};
+  page.drawLine({start:{x:162.7,y:H-y},end:{x,y:H-y},...o});page.drawLine({start:{x,y:H-y},end:{x,y:H-611.3},...o});
+  [[162.7,y],[x,y]].forEach(([a,b])=>{if(mark==='x'){page.drawLine({start:{x:a-3,y:H-b-3},end:{x:a+3,y:H-b+3},thickness:1,color:col});page.drawLine({start:{x:a-3,y:H-b+3},end:{x:a+3,y:H-b-3},thickness:1,color:col})}else page.drawCircle({x:a,y:H-b,size:2.2,color:col})})};
+ tr(m.tom,m.tocg,[0,.5,0],0,'x');tr(m.lm,m.lcg,BLU,Math.abs(X(m.tocg)-X(m.lcg))<1.5?-1.8:0,'o');
+ T.text('Vr : '+m.vr+' kt',{x:503,y:440,size:9,bold:true,maxW:41});T.text('Vref : '+m.vref+' kt',{x:503,y:454,size:9,bold:true,maxW:41})}
 function drawFuel(T,l,n){const c=fuelCalc(l),P=S.settings.fuel;T.text('LEG '+n,{x:330,y:188,size:16,bold:true});if(!c)return;
  const M=(v,y)=>T.text(v==null?'':String(v),{x0:320,x1:377,y,size:10}),U=(v,y,b)=>T.text(fr(v),{x0:378,x1:435,y,size:10,bold:b});
  M(c.trip,286);U(c.B,286);U(c.C,312);M(l.fuel.altMode==='alt'?c.altMin:"15' hold",356);U(c.D,356);
@@ -591,7 +610,7 @@ async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
  const fb=await fget('folder'),pb=await fget('fpl');if(!fb||!pb)throw new Error('modeles');
  const tpl=await PDFDocument.load(fb,{ignoreEncryption:true}),fp=await PDFDocument.load(pb,{ignoreEncryption:true}),out=await PDFDocument.create();
  const font=await out.embedFont(StandardFonts.Helvetica),bold=await out.embedFont(StandardFonts.HelveticaBold),obl=await out.embedFont(StandardFonts.HelveticaOblique);
- const add=async(doc,i)=>{const[pg]=await out.copyPages(doc,[i]);out.addPage(pg);const T=pen(pg,font,bold);T.w=(s,z)=>font.widthOfTextAtSize(clean(s),z);return T};
+ const add=async(doc,i)=>{const[pg]=await out.copyPages(doc,[i]);out.addPage(pg);const T=pen(pg,font,bold);T.w=(s,z)=>font.widthOfTextAtSize(clean(s),z);T.wb=(s,z,b)=>(b?bold:font).widthOfTextAtSize(clean(s),z);T.pg=pg;return T};
  const f=S.flight;
  for(const l of f.legs)drawCover(await add(tpl,0),l);          // une Cover par leg
  drawDocs(await add(tpl,1));
@@ -600,7 +619,9 @@ async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
  for(const l of f.legs)drawWeather(await add(tpl,2),l);         // une page Weather par leg
  for(let i=3;i<=9;i++)await add(tpl,i);                         // NOTAM … Route details : étapes suivantes
  if(fuDoc){let n=1;for(const l of f.legs)drawFuel(await add(fuDoc,0),l,n++)}   // une feuille fuel par leg, avant la page FUEL PLANNING
- for(let i=10;i<=12;i++)await add(tpl,i);
+ await add(tpl,10);                                             // intercalaire FUEL PLANNING
+ {const mbb=await fget('mb');if(mbb){const md=await PDFDocument.load(mbb,{ignoreEncryption:true});for(const l of f.legs){const T=await add(md,0);drawMB(T,l,T.pg)}}}   // une feuille M&B par leg, avant l'intercalaire Mass & Balance
+ await add(tpl,11);await add(tpl,12);
  await add(tpl,13);                                             // intercalaire ICAO FLIGHT PLAN
  for(const l of f.legs)drawFpl(await add(fp,0),l);              // un plan de vol par leg
  drawSafety(await add(tpl,14));
