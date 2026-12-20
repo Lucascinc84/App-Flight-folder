@@ -93,7 +93,9 @@ table.t input{margin:0;min-height:40px;padding:8px}
 label.f{min-width:0}
 input,select{height:46px;line-height:1.2;-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}
 input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;height:22px}
-input[type=date],input[type=time]{text-align:left;display:block}
+input[type=date],input[type=time]{text-align:left;display:block;width:100%;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap}
+.grid>*{min-width:0;overflow:hidden;padding:4px;margin:-4px}
+input::-webkit-date-and-time-value{min-width:0}
 input::-webkit-date-and-time-value{text-align:left;margin:0}
 input::-webkit-calendar-picker-indicator{opacity:.6}
 select{background-image:linear-gradient(45deg,transparent 50%,#8b97ab 50%),linear-gradient(135deg,#8b97ab 50%,transparent 50%);background-position:calc(100% - 18px) 20px,calc(100% - 12px) 20px;background-size:6px 6px;background-repeat:no-repeat;padding-right:34px;text-overflow:ellipsis}
@@ -128,7 +130,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='17';
+const KEY='ff-v2',APPV='18';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -173,7 +175,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 function get(p){return p.split('.').reduce((o,k)=>o==null?undefined:o[k],S)}
 function set(p,v){const ks=p.split('.');let o=S;for(let i=0;i<ks.length-1;i++){if(o[ks[i]]==null)o[ks[i]]={};o=o[ks[i]]}o[ks[ks.length-1]]=v}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3200)}
-function F(label,p,o={}){const v=get(p);return `<label class="f">${label}${o.req?' <span class="req">*</span>':''}<input data-p="${p}" ${o.r?'data-r="1"':''} class="${o.up?'up':''}" type="${o.type||'text'}" ${o.mode?`inputmode="${o.mode}"`:''} ${o.max?`maxlength="${o.max}"`:''} ${o.list?`list="${o.list}"`:''} placeholder="${esc(o.ph||'')}" value="${esc(v==null?'':v)}" autocomplete="off" autocapitalize="${o.up?'characters':'off'}"></label>`}
+function F(label,p,o={}){const v=get(p);return `<label class="f">${label}${o.req?'&nbsp;<span class="req">*</span>':''}<input data-p="${p}" ${o.r?'data-r="1"':''} class="${o.up?'up':''}" type="${o.type||'text'}" ${o.mode?`inputmode="${o.mode}"`:''} ${o.max?`maxlength="${o.max}"`:''} ${o.list?`list="${o.list}"`:''} placeholder="${esc(o.ph||'')}" value="${esc(v==null?'':v)}" autocomplete="off" autocapitalize="${o.up?'characters':'off'}"></label>`}
 const cur=()=>S.flight.legs[S.flight.cur];
 const plane=()=>S.aircraft[S.flight.reg];
 const hhmm=t=>(t||'').replace(':','');
@@ -214,7 +216,7 @@ const V={};
 V.init=()=>{const f=S.flight,a=plane();return `
 <div class="card"><h2>Vol</h2><div class="grid">
  ${F('Date du vol (DOF)','flight.dof',{type:'date',req:1})}
- <label class="f">Immatriculation <span class="req">*</span><select data-p="flight.reg" data-r="1"><option value="">—</option>${Object.keys(S.aircraft).sort().map(r=>`<option ${r===f.reg?'selected':''}>${r}</option>`).join('')}</select></label>
+ <label class="f">Immatriculation&nbsp;<span class="req">*</span><select data-p="flight.reg" data-r="1"><option value="">—</option>${Object.keys(S.aircraft).sort().map(r=>`<option ${r===f.reg?'selected':''}>${r}</option>`).join('')}</select></label>
  ${F('Commandant de bord','flight.pic',{req:1,list:'pics'})}
  ${F('Crew','flight.crew',{mode:'numeric'})}
  ${F('Pax','flight.pax',{mode:'numeric'})}
