@@ -134,7 +134,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='29';
+const KEY='ff-v2',APPV='30';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -657,10 +657,15 @@ async function getDossier(){const d=S.flight.dossier;if(!d||!d.id)return;
  catch(x){d.pages=0;toast('Dossier météo : '+x.message)}
  if(tab==='data')render()}
 async function captureMore(){const list=[['aeroweb_js_dossier',AW+'js/dossier_personnalise.js'],['aeroweb_dossier_perso',AW+'dossier_personnalise.php'],['aeroweb_change_domaine',AW+'dossier_personnalise_change_domaine.php?domaine=&fly_level=&tcatcag=&vaavag='],['aeroweb_pre_etablis',AW+'dossiers_pre-etablis.php'],['sofia_prepavol',SO+'/sofia/pages/prepavol.html']];
- const grab=async(k,u)=>{let ph='requete';try{const r=await relay(u);ph='lecture (statut '+r.status+', type '+r.type+')';captured[k]=(await r.text()).slice(0,300000)}catch(x){captured[k]='ERREUR pendant '+ph+' : '+x.message}};
+ const grab=async(k,u)=>{let ph='requete';try{const r=await relay(u);ph='lecture (statut '+r.status+', type '+r.type+')';captured[k]=(await r.text()).slice(0,/^sofia/.test(k)?3000000:300000)}catch(x){captured[k]='ERREUR pendant '+ph+' : '+x.message}};
  for(const[k,u]of list)await grab(k,u);
- const srcs=[...new Set(((captured.sofia_prepavol||'').match(/src="(\/content\/sofia\/scripts\/[^"]+\.js)/g)||[]).map(x=>x.slice(5)))].filter(x=>!/jquery|bootstrap|modernizr/.test(x)).slice(0,25);
- for(const x of srcs)await grab('sofia_js_'+x.split('/').slice(-2).join('_'),SO+x);
+ // tous les scripts propres à SOFIA cités par la page, puis ceux cités par ces scripts (la demande de PIB est dans l'un d'eux)
+ const jsIn=t=>[...new Set((String(t||'').match(/["'](\/(?:content\/)?sofia\/[^"'?#\s]+\.js)/g)||[]).map(x=>x.slice(1)))].filter(x=>!/jquery|bootstrap|modernizr|\.min\.js$/.test(x));
+ const done=new Set();let todo=jsIn(captured.sofia_prepavol);
+ for(let round=0;round<3&&todo.length;round++){const next=[];for(const x of todo.slice(0,40)){if(done.has(x))continue;done.add(x);const k='sofia_js_'+x.split('/').slice(-3).join('_');await grab(k,SO+x);jsIn(captured[k]).forEach(y=>done.has(y)||next.push(y))}todo=next}
+ // VAC du vol : PDF complets, pour mettre au point la lecture des cartes (QFU, dangers)
+ const b64=b=>{const u=new Uint8Array(b);let s2='';for(let i=0;i<u.length;i+=0x8000)s2+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s2)};
+ for(const c of flightIcaos()){const b=await fget('vac_'+c).catch(()=>null);if(b)captured['vac_pdf_'+c]=b64(b)}
  if(0)for(const[k,u]of list){let ph='requete';try{const r=await relay(u);ph='lecture (statut '+r.status+', type '+r.type+')';captured[k]=(await r.text()).slice(0,400000)}catch(x){captured[k]='ERREUR pendant '+ph+' : '+x.message}}}
 // Tech log : compte rendu matériel (CRM) de l'avion du vol, rubrique « Plaintes en cours / Delayed operations »
 const EXIDS={'F-GUVN':21,'F-GUVQ':1,'F-GZMP':170,'F-HBCD':133,'F-HBOX':152,'F-HCAC':26,'F-HCAN':14,'F-HDAI':24,'F-HDAZ':81,'F-HEAR':161,'F-HOVE':163,'F-HSTR':176,'F-HUNI':166,'F-HURI':150};
