@@ -136,7 +136,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='44';
+const KEY='ff-v2',APPV='45';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['perf','Performances'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -385,6 +385,14 @@ function live(){const f=S.flight;$('#sub').textContent=[f.reg,f.dof?f.dof.split(
  const e=$('#fplmsg');if(e)e.textContent=fplMsg(cur());const fo=$('#fuelout');if(fo)fo.innerHTML=fuelHtml(cur());const mo=$('#mbout');if(mo)mo.innerHTML=mbHtml(cur())}
 
 /* ---------- événements ---------- */
+// Entrée : passe à la case suivante à remplir (le clavier de l'iPad affiche « suivant »)
+const FIELDS='#main input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([disabled]):not([readonly]),#main select:not([disabled]),#main textarea';
+document.addEventListener('focusin',e=>{const el=e.target;if(el.matches&&el.matches(FIELDS)&&el.tagName!=='TEXTAREA')el.enterKeyHint='next'});
+document.addEventListener('keydown',e=>{const el=e.target;if(e.key!=='Enter'||e.shiftKey||e.isComposing||!el.matches||!el.matches(FIELDS)||el.tagName==='TEXTAREA')return;e.preventDefault();
+ const all=[...document.querySelectorAll(FIELDS)].filter(x=>x.offsetParent!==null),i=all.indexOf(el),nx=all.slice(i+1).find(x=>!x.value)||all[i+1];
+ if(!nx){el.blur();return}const key=nx.dataset.p||nx.id,ix=all.indexOf(nx);nx.focus();
+ // si la saisie a redessiné l'écran, on remet le curseur dans la même case
+ setTimeout(()=>{if(document.activeElement&&document.activeElement.isConnected&&document.activeElement!==document.body)return;const L=[...document.querySelectorAll(FIELDS)].filter(x=>x.offsetParent!==null);const t=(key&&L.find(x=>(x.dataset.p||x.id)===key))||L[ix];if(t)t.focus()},60)});
 document.addEventListener('input',e=>{const el=e.target;
  if(el.dataset.cat!==undefined&&el.dataset.cat){S.cats[el.dataset.cat]=el.value.toUpperCase();save();return}
  const p=el.dataset.p;if(!p)return;let v=el.type==='checkbox'?el.checked:el.value;if(el.classList.contains('up'))v=v.toUpperCase();set(p,v);save();live()});
@@ -611,7 +619,9 @@ function vacProc(list,code){code=(code||'').trim();if(!code)return'';const re=ne
 // Texte de panne radio de Cannes : celui du dossier de l'école (pas celui de la VAC)
 const LFMD_RADIO=['Outside CTR\n* If arriving from Corsica or via the Nice CTR:\n   * (SB 1000 ft) SA 2000 ft overhead at 2000 ft descend to 1500 ft west of the airfield for overhead joining, then integrate into the downwind leg for the active runway 17/35.\n* Other arrivals:\n   * Arrival via WL1, then integrate into the downwind leg for the active runway 17/35.','Inside CTR\n* In the aerodrome traffic circuit:\n   * Continue until full stop landing.\nOn departure\n* Exit the CTR and return via WL1.\nOn arrival\n* Follow the last clearance received, then join the circuit.'];
 const VACV=9,RADIO_STD='Squawk A7600. Continue in VMC, land at the nearest suitable aerodrome and report arrival to the appropriate ATS unit by the fastest means.';
-const CASH_URL='https://www.ecologie.gouv.fr/politiques-publiques/collaborative-aerodrome-safety-highlights-cash';
+const CASH_URL='https://www.ecologie.gouv.fr/en/public-policies/collaborative-aerodrome-safety-highlights-cash';
+// lien direct vers la fiche de l'aérodrome : la page CASH s'ouvre déjà placée sur « LFMD / Cannes Mandelieu / CEQ » (fragment de texte, Safari et Chrome)
+const cashUrl=icao=>/^[A-Z]{4}$/.test(icao||'')?CASH_URL+'#:~:text='+icao+'%20%2F':CASH_URL;
 const asc=t=>String(t||'').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/<[—–-]+>/g,'<->').replace(/[—–]/g,'-').replace(/’/g,"'");
 // Remplit la fiche d'un aérodrome à partir du texte de sa VAC (modifiable ensuite dans l'étape Aérodromes)
 async function adFill(icao,force){const f=S.flight;f.ad=f.ad||{};const old=f.ad[icao];if(old&&!force&&old.v===VACV)return old;const raw=await fget('vactxt_'+icao).catch(()=>null);if(!raw)return old||null;
@@ -918,8 +928,8 @@ function drawRoute(T,l,k,dy){const c=l[k],a=(S.flight.ad||{})[c];if(!a)return;co
  if(a.radio2){fitText(T,a.radio,{x:46,y:382+dy,w:238,h:95,size:7.5,min:5});fitText(T,a.radio2,{x:300,y:382+dy,w:252,h:95,size:7.5,min:5})}else fitText(T,a.radio,{x:46,y:382+dy,w:506,h:95,size:8,min:5});
  fitText(T,a.threats,{x:46,y:500.5+dy,w:352,h:94,size:8.5,min:5});T.line(405,502+dy,405,594+dy);
  T.text(a.cash?'CASH available':'CASH not available',{x:412,y:516+dy,size:9,bold:true});
- if(a.cash){const {PDFName,PDFString}=PDFLib,pg=T.pg,H=pg.getHeight(),ctx=pg.doc.context;T.text('ecologie.gouv.fr : CASH',{x:412,y:530+dy,size:7});T.line(412,531.5+dy,412+T.w('ecologie.gouv.fr : CASH',7),531.5+dy);
-  pg.node.addAnnot(ctx.register(ctx.obj({Type:'Annot',Subtype:'Link',Rect:[408,H-(536+dy),556,H-(504+dy)],Border:[0,0,0],A:{Type:'Action',S:'URI',URI:PDFString.of(CASH_URL)}})))}}
+ if(a.cash){const {PDFName,PDFString}=PDFLib,pg=T.pg,H=pg.getHeight(),ctx=pg.doc.context;T.text('CASH '+(l[k]||'')+' (ecologie.gouv.fr)',{x:412,y:530+dy,size:7});T.line(412,531.5+dy,412+T.w('CASH '+(l[k]||'')+' (ecologie.gouv.fr)',7),531.5+dy);
+  pg.node.addAnnot(ctx.register(ctx.obj({Type:'Annot',Subtype:'Link',Rect:[408,H-(536+dy),556,H-(504+dy)],Border:[0,0,0],A:{Type:'Action',S:'URI',URI:PDFString.of(cashUrl(l[k]))}})))}}
 function drawMB(T,l,page){const m=mbCalc(l);T.text(S.flight.reg||'',{x0:310.2,x1:403.6,y:125.6,size:13,bold:true});if(!m)return;
  const H=page.getHeight(),{rgb}=PDFLib,BLU=[0,0,1],k=(v,d)=>v==null||isNaN(v)?'':(Math.round(v*10**d+1e-6)/10**d).toFixed(d).replace('.',',');
  const Y=i=>181.7+i*23.5,MA=(v,i,b,c)=>T.text(v,{x0:226,x1:310.2,y:Y(i),size:10,bold:b,color:c}),AR=(v,i,c)=>T.text(v,{x0:310.2,x1:403.6,y:Y(i),size:10,bold:true,color:c}),MO=(v,i,b,c)=>T.text(v,{x0:417,x1:497,y:Y(i),size:10,bold:b,color:c});
