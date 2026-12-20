@@ -166,7 +166,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='51';
+const KEY='ff-v2',APPV='52';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['perf','Performances'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -368,7 +368,7 @@ V.mb=()=>{const f=S.flight,p='flight.legs.'+f.cur,a=plane();return `
  <div class="grid">${(()=>{const T=acType();if(T==='DA40D')return F('Sièges avant (kg)',p+'.mb.front',{mode:'decimal',req:1})+F('Sièges arrière (kg)',p+'.mb.rear',{mode:'decimal'})+F('Bagages (kg)',p+'.mb.bag',{mode:'decimal'});
   const L={front:'Sièges avant (kg)',rear:'Sièges arrière (kg)',nose:'Bagages nez (kg, max 30)',cabin:'Bagages cabine (kg, max 45)',ext:'Extension bagages (kg, max 18)'};
   return TYPES[T].rows.filter(r=>r[0]!=='deice').map(r=>F(L[r[0]],p+'.mb.'+r[0],{mode:'decimal',req:r[0]==='front'})).join('')})()}</div>
- ${TYPES[acType()].rows.some(r=>r[0]==='deice')?`<p class="note">Dégivrant : ${esc(S.flight.deicing||'0')} L × 1,1 kg/L, pris dans « De-icing » de l'étape Vol. ${esc(TD().label)} : réservoirs ${plane()&&plane().aux?'MAIN + AUX (76,4 USG)':'MAIN seuls (50 USG)'} — modifiable dans Réglages, Flotte.</p>`:''}
+ ${(TYPES[acType()].rows||[]).some(r=>r[0]==='deice')?`<p class="note">Dégivrant : ${esc(S.flight.deicing||'0')} L × 1,1 kg/L, pris dans « De-icing » de l'étape Vol. ${esc(TD().label)} : réservoirs ${plane()&&plane().aux?'MAIN + AUX (76,4 USG)':'MAIN seuls (50 USG)'} — modifiable dans Réglages, Flotte.</p>`:''}
  <div id="mbout" style="margin-top:14px"></div>
  <p class="note">Carburant au décollage = block fuel de l'étape Fuel ; consommation = burn off. La feuille Mass &amp; Balance de l'école est remplie automatiquement dans le dossier.</p></div>
 <div class="card"><h2>Vraie feuille Excel <small>facultatif · leg ${f.cur+1}</small></h2>
