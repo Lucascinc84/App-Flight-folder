@@ -134,7 +134,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='23';
+const KEY='ff-v2',APPV='24';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -285,8 +285,8 @@ ${awLists?`<div class="card"><h2>Dossier de vol Aeroweb <small>un seul pour tout
  <p class="note">${f.dossier&&f.dossier.pages?f.dossier.pages+' pages téléchargées, placées dans le PDF avant la page Weather.':'Aucun dossier téléchargé pour l\'instant.'} Options de base de ton compte Aeroweb, avec le domaine EUROC ajouté.</p></div>`:''}
 ${Object.keys(f.wx||{}).length?`<div class="card"><h2>METAR et TAF <small>${esc(f.wxTime||'')}</small></h2>${[...new Set(f.legs.flatMap(l=>ROLES.map(r=>l[r[0]]).filter(Boolean)))].map(c=>{const w=f.wx[c];return `<div class="check"><span style="width:60px;font-weight:700">${esc(c)}</span><span class="grow fplmsg" style="border:0;background:none;padding:0">${w&&(w.metar||w.taf)?esc([w.metar,w.taf].filter(Boolean).join('\n')).replace(/\n/g,'<br>'):'<span class="pill no">pas de METAR ni de TAF</span>'}</span></div>`}).join('')}</div>`:''}
 <div class="card"><h2>Cartes VAC <small>atlas VAC du SIA, cycle en vigueur</small> <button class="btn sm" data-a="runvac">Télécharger à nouveau</button></h2>
- ${flightIcaos().map(c=>{const v=(S.vac||{})[c];return `<div class="check"><span style="width:60px;font-weight:700">${esc(c)}</span><span class="grow">${v?`${v.pages} pages <small>cartes : ${esc(v.kinds.filter(k=>k!=='TXT').join(', ')||'aucune')} · texte : ${v.kinds.filter(k=>k==='TXT').length} p. · ${esc(v.cycle.replace(/_/g,' '))}</small>`:'<span class="pill no">pas encore téléchargée</span>'}</span>${v?`<button class="btn sm" data-a="openvac" data-icao="${esc(c)}">Lire</button>`:''}<button class="btn sm" data-a="pickvac" data-icao="${esc(c)}">Importer</button></div>`}).join('')||'<p class="note">Saisis d\'abord les aérodromes à l\'étape Legs.</p>'}
- <p class="note">Dans le dossier : toutes les cartes pour le départ et l'arrivée ; approche et atterrissage seulement pour les dégagements. « Importer » sert si le téléchargement échoue : choisis le PDF de la carte.</p></div>
+ ${flightIcaos().map(c=>{const v=(S.vac||{})[c];return `<div class="check"><span style="width:60px;font-weight:700">${esc(c)}</span><span class="grow">${v?`<small>${v.pages} pages · ${esc(v.cycle.replace(/_/g,' '))}</small><span class="row" style="gap:6px;margin-top:6px">${v.kinds.map((k,i)=>{const on=vacPages(c,false).includes(i);return `<button class="btn sm ${on?'on':''}" style="height:32px;padding:0 9px;${on?'':'opacity:.45'}" data-a="vacpg" data-icao="${esc(c)}" data-i="${i}">${i+1} · ${k}</button>`}).join('')}</span>`:'<span class="pill no">pas encore téléchargée</span>'}</span>${v?`<button class="btn sm" data-a="openvac" data-icao="${esc(c)}">Lire</button>`:''}<button class="btn sm" data-a="pickvac" data-icao="${esc(c)}">Importer</button></div>`}).join('')||'<p class="note">Saisis d\'abord les aérodromes à l\'étape Legs.</p>'}
+ <p class="note">Dans le dossier : toutes les cartes pour le départ et l'arrivée ; approche et atterrissage seulement pour les dégagements. Chaque pastille est une page de la VAC : allumée, elle va dans le dossier ; touche-la pour l'ajouter ou la retirer. « Importer » sert si le téléchargement échoue.</p></div>
 <div class="card"><h2>MEL <small>items différés du tech log, un par ligne</small></h2>
  <textarea data-p="flight.mel" placeholder="1/ AP Trim Fail (09/12/2025)&#10;2/ …">${esc(f.mel)}</textarea>
  <div class="row" style="margin-top:10px"><button class="btn sm pri" data-a="runtech">Lire le tech log sur l'extranet</button></div>
@@ -407,6 +407,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(a==='rundata'){runData();return}
  else if(a==='runtech'){runTech();return}
  else if(a==='runvac'){runVac(true);return}
+ else if(a==='vacpg'){const v=S.vac[b.dataset.icao],i=+b.dataset.i;v.force=v.force||{};v.force[i]=!vacPages(b.dataset.icao,false).includes(i)}
  else if(a==='openvac'){openVac(b.dataset.icao);return}
  else if(a==='pickvac'){vacPick=b.dataset.icao;$('#f_vac').click();return}
  else if(a==='capture'){capturePages();return}
@@ -439,10 +440,11 @@ const vacUrl=(icao,c)=>`https://www.sia.aviation-civile.gouv.fr/media/dvd/eAIP_$
 const flightIcaos=()=>[...new Set(S.flight.legs.flatMap(l=>ROLES.map(r=>l[r[0]]).filter(c=>/^[A-Z]{4}$/.test(c||''))))];
 let pdfjsLib=null;async function pdfjs(){if(!pdfjsLib){try{pdfjsLib=await import('./pdf.min.mjs')}catch(x){throw new Error('fichiers pdf.min.mjs et pdf.worker.min.mjs absents du dépôt GitHub')}pdfjsLib.GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs'}return pdfjsLib}
 // Type de chaque page : APP, ATT, GMC, APDC (cartes) ou TXT (pages de texte)
-function vacKinds(texts){let n=0;return texts.map(t=>{const u=t.toUpperCase();
-  if(/\bTXT\s*\d/.test(u))return 'TXT';n++;   // seul le repère TXT du pied de page compte : la carte d'approche porte beaucoup de texte elle aussi
-  if(/APDC|AIRES? DE STATIONNEMENT/.test(u))return 'APDC';if(/\bGMC\b|MOUVEMENTS? [AÀ] LA SURFACE/.test(u))return 'GMC';
+function vacKinds(texts){const U=texts.map(t=>t.toUpperCase()),isTxt=u=>/\bTXT\s*0?\d/.test(u)&&!/APPROCHE [AÀ] VUE|ATTERRISSAGE [AÀ] VUE|MOUVEMENTS? [AÀ] LA SURFACE/.test(u);
+ let firstTxt=U.findIndex(isTxt);if(firstTxt<0)firstTxt=U.length;let n=0;
+ return U.map((u,i)=>{if(i>=firstTxt&&isTxt(u))return 'TXT';n++;   // tout ce qui précède la première page de texte est une carte
   if(/APPROCHE [AÀ] VUE|\bAPP\s*0\d\b/.test(u))return 'APP';if(/ATTERRISSAGE [AÀ] VUE|\bATT\s*0\d\b/.test(u))return 'ATT';
+  if(/APDC|AIRES? DE STATIONNEMENT/.test(u))return 'APDC';if(/\bGMC\b|MOUVEMENTS? [AÀ] LA SURFACE/.test(u))return 'GMC';
   return n===1?'APP':n===2?'ATT':'SOL'})}
 async function vacStore(icao,buf,cycle){const u=new Uint8Array(buf);if(String.fromCharCode(u[0],u[1],u[2],u[3])!=='%PDF')throw new Error('pas un PDF');
  await fput('vac_'+icao,buf);const lib=await pdfjs(),doc=await lib.getDocument({data:u.slice()}).promise,texts=[];
@@ -458,7 +460,7 @@ async function runVac(force){const set=(k,s2,m)=>{task[k]={s:s2,m};if(tab==='dat
 async function openVac(icao){const b=await fget('vac_'+icao);if(!b){toast('Carte non téléchargée');return}const u=URL.createObjectURL(new Blob([b],{type:'application/pdf'})),l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 let vacPick='';
 // pages de cartes à placer dans le dossier : tout pour départ et arrivée, APP + ATT seulement pour les dégagements (pas de cartes sol)
-function vacPages(icao,alt){const v=(S.vac||{})[icao];if(!v)return[];const first=v.kinds.findIndex(k=>k!=='TXT');return v.kinds.map((k,i)=>[k,i]).filter(([k,i])=>k!=='TXT'&&(!alt||k==='APP'||k==='ATT'||i===first)).map(x=>x[1])}
+function vacPages(icao,alt){const v=(S.vac||{})[icao];if(!v)return[];const first=v.kinds.findIndex(k=>k!=='TXT'),F=v.force||{};return v.kinds.map((k,i)=>[k,i]).filter(([k,i])=>F[i]!=null?F[i]:(k!=='TXT'&&(!alt||k==='APP'||k==='ATT'||i===first))).map(x=>x[1])}
 function loadJs(src){return new Promise((ok,ko)=>{if(window.JSZip)return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>ko(new Error('fichier jszip.min.js absent du dépôt GitHub'));document.head.appendChild(e)})}
 // Remplit le vrai fichier Excel de l'école (formules et graphique intacts) avec les valeurs du leg
 async function mbFill(l){const buf=await fget('mbxlsx');if(!buf)throw new Error('xlsx');const m=mbCalc(l);if(!m)throw new Error('calc');await loadJs('jszip.min.js');
