@@ -134,7 +134,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='26';
+const KEY='ff-v2',APPV='28';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -172,7 +172,7 @@ async function fput(k,v){const db=await DB;return new Promise((res,rej)=>{const 
 async function fdel(k){const db=await DB;return new Promise((res,rej)=>{const t=db.transaction('files','readwrite');t.objectStore('files').delete(k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 async function fget(k){const db=await DB;return new Promise((res,rej)=>{const r=db.transaction('files').objectStore('files').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 let have={folder:false,fpl:false,fuel:false};
-async function refreshHave(){try{have.folder=!!(await fget('folder'));have.fpl=!!(await fget('fpl'));have.fuel=!!(await fget('fuel'));have.mb=!!(await fget('mb'));have.mbx=!!(await fget('mbxlsx'));await adFillAll(false).catch(()=>{});for(const c of Object.keys(S.vac||{})){const t=await fget('vactxt_'+c).catch(()=>null);if(t)S.vac[c].kinds=vacKinds(JSON.parse(t))}have.mbimg={};for(let i=0;i<S.flight.legs.length;i++)have.mbimg[i]=!!(await fget('mbimg'+i))}catch(e){}}
+async function refreshHave(){try{have.folder=!!(await fget('folder'));have.fpl=!!(await fget('fpl'));have.fuel=!!(await fget('fuel'));have.mb=!!(await fget('mb'));have.mbx=!!(await fget('mbxlsx'));await vacRetext().catch(()=>{});await adFillAll(false).catch(()=>{});for(const c of Object.keys(S.vac||{})){const t=await fget('vactxt_'+c).catch(()=>null);if(t)S.vac[c].kinds=vacKinds(JSON.parse(t))}have.mbimg={};for(let i=0;i<S.flight.legs.length;i++)have.mbimg[i]=!!(await fget('mbimg'+i))}catch(e){}}
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -449,10 +449,23 @@ function vacKinds(texts){const U=texts.map(t=>t.toUpperCase()),isTxt=u=>/\bTXT\s
   if(/APPROCHE [AÀ] VUE|\bAPP\s*0\d\b/.test(u))return 'APP';if(/ATTERRISSAGE [AÀ] VUE|\bATT\s*0\d\b/.test(u))return 'ATT';
   if(/APDC|AIRES? DE STATIONNEMENT/.test(u))return 'APDC';if(/\bGMC\b|MOUVEMENTS? [AÀ] LA SURFACE/.test(u))return 'GMC';
   return n===1?'APP':n===2?'ATT':'SOL'})}
+const PJCDN='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/',TXV=2;
+// texte de chaque page ; les cartes utilisent des polices qui ont besoin des tables de caractères (CMap) pour être lues
+async function vacText(u){const lib=await pdfjs(),o={data:u.slice(),cMapUrl:PJCDN+'cmaps/',cMapPacked:true,standardFontDataUrl:PJCDN+'standard_fonts/'};
+ let doc;try{doc=await lib.getDocument(o).promise}catch(x){doc=await lib.getDocument({data:u.slice()}).promise}const texts=[];
+ for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),tc=await pg.getTextContent();texts.push(tc.items.map(x=>x.str).join(' ').replace(/\s+/g,' '))}return{texts,n:doc.numPages}}
+// relit le texte des VAC déjà téléchargées avec une version plus ancienne de l'app
+async function vacRetext(){for(const c of Object.keys(S.vac||{})){const v=S.vac[c];if(v.tx===TXV)continue;const b=await fget('vac_'+c).catch(()=>null);if(!b)continue;
+  try{const{texts}=await vacText(new Uint8Array(b));await fput('vactxt_'+c,JSON.stringify(texts));v.tx=TXV;save()}catch(x){}}}
+// base de pistes OurAirports (secours quand le tableau de la VAC n'est pas lisible)
+let rwyAll=null;async function rwyDb(icao){S.rwydb=S.rwydb||{};if(S.rwydb[icao])return S.rwydb[icao];
+ try{if(!rwyAll){const r=await fetch('https://davidmegginson.github.io/ourairports-data/runways.csv');if(!r.ok)return null;rwyAll=await r.text()}
+  const rows=[];rwyAll.split('\n').forEach(line=>{if(line.indexOf(',"'+icao+'",')<0)return;const c=line.split(',').map(x=>x.replace(/^"|"$/g,''));if(c[2]!==icao||c[7]==='1')return;
+   const surf=(c[5]||'').toUpperCase(),le=c[8],he=c[14];if(!/^\d{2}[LRC]?$/.test(le||'')||/^H/.test(le))return;rows.push({le,he,surf,len:+c[3]||0,paved:/ASP|CON|BIT|PEM|TAR|PAV|MAC/.test(surf)&&!/GRASS|TURF|GRS/.test(surf)})});
+  S.rwydb[icao]=rows;save();return rows}catch(x){return null}}
 async function vacStore(icao,buf,cycle){const u=new Uint8Array(buf);if(String.fromCharCode(u[0],u[1],u[2],u[3])!=='%PDF')throw new Error('pas un PDF');
- await fput('vac_'+icao,buf);const lib=await pdfjs(),doc=await lib.getDocument({data:u.slice()}).promise,texts=[];
- for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),tc=await pg.getTextContent();texts.push(tc.items.map(x=>x.str).join(' ').replace(/\s+/g,' '))}
- await fput('vactxt_'+icao,JSON.stringify(texts));S.vac=S.vac||{};S.vac[icao]={cycle,pages:doc.numPages,kinds:vacKinds(texts)};save();if(flightIcaos().includes(icao))await adFill(icao,!((S.flight.ad||{})[icao]||{}).edited).catch(()=>{});return S.vac[icao]}
+ await fput('vac_'+icao,buf);const{texts,n}=await vacText(u);
+ await fput('vactxt_'+icao,JSON.stringify(texts));S.vac=S.vac||{};S.vac[icao]={cycle,pages:n,kinds:vacKinds(texts),tx:TXV};save();if(flightIcaos().includes(icao))await adFill(icao,!((S.flight.ad||{})[icao]||{}).edited).catch(()=>{});return S.vac[icao]}
 async function fetchVac(set,force){const codes=flightIcaos();if(!codes.length){set('vac','idle','aucun aérodrome saisi');return}S.vac=S.vac||{};const cur=cyc(airac()),bad=[];let done=0;
  for(const c of codes){set('vac','run',`téléchargement ${c} (${++done}/${codes.length})…`);
   if(!force&&S.vac[c]&&S.vac[c].cycle===cur&&await fget('vac_'+c))continue;let ok=false,err='';
@@ -472,7 +485,7 @@ const VAC_HEADS=[['cond',/AD operating conditions\s+Conditions d.utilisation de 
  ['arr',/(?:Incoming Flights|Arrivals)\s+Arriv[ée]es/i],['arr',/Arrival(?: and transit)? procedures\s+Proc[ée]dures d.arriv[ée]e(?: et de transit)?/i],
  ['dep',/(?:Outgoing flights|Departures)\s+D[ée]parts/i],['dep',/Departure procedures\s+Proc[ée]dures de d[ée]part/i],
  ['svfr',/Special VFR\s+VFR Sp[ée]cial/i],['night',/Night VFR\s+VFR de nuit/i],['equip',/AD equipment\s+Equipement AD/i],
- ['radiohead',/Special radiocommunication instructions\s+Consignes particuli[èe]res de radiocommunication/i],['radio',/Radiocommunication failure\s*:?\s+Panne de radiocommunication\s*:?/i],
+ ['radiohead',/Special radiocommunication instructions\s+Consignes particuli[èe]res de radiocommunication/i],['radio',/Radiocommunication failure\s*:?\s+Panne de radiocommunication\s*:?/i],['radio',/(Radio failure on (?:arrival|departure))\s*:\s*Panne radio [^:]{0,20}:/i],['radio',/Radio failure instructions\s+Consignes panne radio/i],
  ['transit',/Transit\s+Transit\b/],['misc',/Informations diverses\s*\/\s*Miscellaneous/i],['top',/Consignes particuli[èe]res\s*\/\s*Special instructions/i]];
 const FR_W=/(?:^|[\s('"«-])(?:le|la|les|des|du|de|un|une|est|sont|et|au|aux|pour|sur|dans|par|avec|ne|pas|que|qui|ou|en|vers|puis|dès|avant|après|sauf|hors|voir|selon|sans|entre|lors|piste|doit|doivent|cause|depuis|jusqu|sous|suivre|virage|monter|uniquement|obligatoire|interdit|interdite|interdits|MTO|circuit de|se|ce|cette|ces|leur|où|afficher|transpondeur|poursuivre|contacter|utiliser|respecter|rejoindre|effectuer|atterrir|visi|plafond|cheminement|voltige|voir)(?=$|[\s,.;:)'"»-])/gi;
 const EN_W=/(?:^|[\s('"“-])(?:the|of|and|to|is|are|with|for|on|at|by|from|must|shall|only|be|not|or|in|then|after|before|until|see|when|if|due|may|should|this|that|their|which|up|down|turn|climb|follow|avoid|within|without|between|during|unless|except|outside|inside|available|prohibited|mandatory|meteorological|use|usable)(?=$|[\s,.;:)'"”-])/gi;
@@ -483,36 +496,43 @@ function vacEnglish(t){const seen=new Set(),out=[];t=t.replace(/←/g,' ').repla
   const k=s.toLowerCase().replace(/[^a-z0-9]/g,'').replace(/(\d)(?=\d)/g,'$1');if(l==='?'){if(seen.has(k))return;if(/^(?:Minima MTO|Arriv[ée]e|D[ée]part|Piste)\b/.test(s))return}seen.add(k);out.push(s)});
  // un intitulé terminé par « : » est rattaché à la phrase qui le suit
  const mg=[];out.forEach(s=>{const p=mg[mg.length-1];if(p&&/:$/.test(p))mg[mg.length-1]=p+' '+s;else mg.push(s)});return mg.filter(s=>!/:$/.test(s)||s.length>40)}
-function vacParse(texts,icao){const pages=texts.filter(t=>new RegExp('AD\\s*2\\s*'+icao+'\\s*TXT','i').test(t)||/\bTXT\s*0?\d/.test(t)&&/©/.test(t));if(!pages.length)return null;
+function vacParse(texts,icao,db){const pages=texts.filter(t=>new RegExp('AD\\s*2\\s*'+icao+'\\s*TXT','i').test(t)||/\bTXT\s*0?\d/.test(t)&&/©/.test(t));if(!pages.length)return null;
  // nom de l'aérodrome en tête de chaque page et pied de page retirés
  const w0=pages.map(p=>p.trim().split(' '));let n=0;while(pages.length>1&&n<6&&w0.every(w=>w[n]&&w[n]===w0[0][n]&&w[n]===w[n].toUpperCase()))n++;
  const full=pages.map((p,i)=>w0[i].slice(n).join(' ').replace(/\s*(?:AMDT \d\d\/\d\d\s*)?©[^©]*$/,'')).join(' ');
- const hits=[];VAC_HEADS.forEach(([k,re])=>{const g=new RegExp(re.source,re.flags.includes('g')?re.flags:re.flags+'g');let m;while((m=g.exec(full)))hits.push({k,i:m.index,e:m.index+m[0].length})});hits.sort((a,b)=>a.i-b.i);
- const sec={};hits.forEach((h,j)=>{const nx=hits[j+1];const body=full.slice(h.e,nx?nx.i:full.length);sec[h.k]=(sec[h.k]?sec[h.k]+' ':'')+body});
+ const hits=[];VAC_HEADS.forEach(([k,re])=>{const g=new RegExp(re.source,re.flags.includes('g')?re.flags:re.flags+'g');let m;while((m=g.exec(full)))hits.push({k,i:m.index,e:m.index+m[0].length,lab:m[1]||''})});hits.sort((a,b)=>a.i-b.i);
+ const sec={};hits.forEach((h,j)=>{const nx=hits[j+1];const body=(h.lab?h.lab+' : ':'')+full.slice(h.e,nx?nx.i:full.length);sec[h.k]=(sec[h.k]?sec[h.k]+' ':'')+body});
  const en=k=>sec[k]?vacEnglish(sec[k]):[];
  // QFU : tableau des pistes (QFU QFU piste piste) ; sinon numéros de piste cités dans le texte
- const qfu=[],rwy=[];let m;const re=/\b(\d{3}) (\d{3}) (\d{2}[LRC]?) (\d{2}[LRC]?)(?=\s|$)/g;
- while((m=re.exec(full))){const a=+m[1],b=+m[2];if(a<=360&&b<=360&&Math.abs(Math.abs(a-b)-180)<=3&&Math.abs(Math.round(a/10)%36-(+m[3].slice(0,2))%36)<=1){[m[1],m[2]].forEach(q=>qfu.includes(q)||qfu.push(q));[m[3],m[4]].forEach(r=>rwy.includes(r)||rwy.push(r))}}
- if(!rwy.length){const cnt={};const r2=/RWY (\d{2}[LRC]?)(?:\s*\/\s*(\d{2}[LRC]?))?/g;while((m=r2.exec(full)))[m[1],m[2]].forEach(r=>{if(r&&+r.slice(0,2)>=1&&+r.slice(0,2)<=36)cnt[r]=(cnt[r]||0)+1});Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,4).sort().forEach(r=>rwy.push(r))}
+ const qfu=[],rwy=[];let m,src='';const all=texts.join(' ').replace(/\s+/g,' '),re=/\b(\d{3}) (\d{3}) (\d{2}[LRC]?) (\d{2}[LRC]?)(?=\s|$)/g;   // tableau des pistes : page de texte ou carte d'atterrissage
+ const NOAV=/Non Rev[êe]tue|Unpaved|planeur|glider|ULM|microlight|\bHEL\b|h[ée]lico/i;
+ while((m=re.exec(all))){const a=+m[1],b=+m[2];if(NOAV.test(all.slice(Math.max(0,m.index-45),m.index)))continue;if(a<=360&&b<=360&&Math.abs(Math.abs(a-b)-180)<=3&&Math.abs(Math.round(a/10)%36-(+m[3].slice(0,2))%36)<=1){[m[1],m[2]].forEach(q=>qfu.includes(q)||qfu.push(q));[m[3],m[4]].forEach(r=>rwy.includes(r)||rwy.push(r));src='vac'}}
+ // tableau illisible : base mondiale des pistes (OurAirports), pistes revêtues en priorité
+ if(!rwy.length&&db&&db.length){const pv=db.filter(r=>r.paved),use=pv.length?pv:db;use.forEach(r=>[r.le,r.he].forEach(x=>{if(x&&!rwy.includes(x))rwy.push(x)}));src='db'}
+ if(!rwy.length){src='txt';const got=new Set(),r2=/(?:RWYs?|QFU|[Pp]istes?)\s*(\d{2}[LRC]?)(?![\dLRC])(?:\s*\/\s*(\d{2}[LRC]?)(?![\d]))?/g;
+  while((m=r2.exec(full))){if(NOAV.test(full.slice(Math.max(0,m.index-45),m.index)))continue;[m[1],m[2]].forEach(r=>{if(r&&+r.slice(0,2)>=1&&+r.slice(0,2)<=36)got.add(r)})}
+  const opp=r=>{const n=(+r.slice(0,2)+17)%36+1,sd={L:'R',R:'L',C:'C'}[r[2]]||'';return String(n).padStart(2,'0')+sd};[...got].forEach(r=>got.add(opp(r)));[...got].forEach(r=>{if(/[LR]$/.test(r))got.add(r.slice(0,2)+(r[2]==='L'?'R':'L'))});   // pistes parallèles : la VAC ne cite souvent qu'un des deux côtés
+  [...got].filter(r=>!(r.length===2&&[...got].some(x=>x.length===3&&x.startsWith(r)))).sort((a,b)=>+a.slice(0,2)-+b.slice(0,2)||a.localeCompare(b)).forEach(r=>rwy.push(r))}
  let haz=en('haz');{const cut=haz.findIndex(s=>/^(?:OBST\b|\d\s*\/|OBSTACLES?\b|PENETRATING)/i.test(s));if(cut>=0)haz=haz.slice(0,cut)}haz=haz.filter(s=>!/see AIP ENR/i.test(s)).slice(0,7);   // la liste détaillée des obstacles n'est pas recopiée
  if(sec.radio)sec.radio=sec.radio.split(/\s[A-Z][A-Z' -]{5,} : [A-ZÉÈÀ][A-ZÉÈÀ' -]{5,} :/)[0];
  const svfr=en('svfr'),vis=/ACFT\s*:\s*VIS\s*(\d{3,4})\s*m/i.exec(sec.svfr||'');
  const ctl=/\bTWR\b|\bCTR\b|ATC clearance/.test(full),afis=/\bAFIS\b/.test(full)&&!/\bTWR\b/.test(full);
  let radio=en('radio').concat(en('transit'));{let last=-1;radio.forEach((s,i)=>{if(/A7600|TKOF|\bCTR\b|clearance|\bland|TRANSIT|\bARR\b|\bDEP\b|radio|circuit|pattern/i.test(s))last=i});radio=radio.slice(0,last+1)}
- return{qfu:qfu.slice(0,4),rwy:rwy.slice(0,4),haz,radio,svfr,svfrVis:vis?+vis[1]:0,dep:en('dep'),arr:en('arr'),cash:/CASH\s*:|Collaborative Aerodrome Safety Highlights/i.test(full),controlled:ctl&&!afis,keys:Object.keys(sec)}}
+ return{src,qfu:qfu.slice(0,4),rwy:rwy.slice(0,4),haz,radio,svfr,svfrVis:vis?+vis[1]:0,dep:en('dep'),arr:en('arr'),cash:/CASH\s*:|Collaborative Aerodrome Safety Highlights/i.test(full),controlled:ctl&&!afis,keys:Object.keys(sec)}}
 // Procédure choisie (ex. WD2, WL1, AW) : phrase anglaise de la VAC qui la décrit ; sinon le point lui-même
 function vacProc(list,code){code=(code||'').trim();if(!code)return'';const re=new RegExp('(?:^|[^A-Z0-9])'+code.toUpperCase().replace(/[^A-Z0-9]/g,'')+'(?![A-Z0-9])');
  let i=list.findIndex(s=>re.test(s.toUpperCase())&&/^(?:[-•]\s*)?(?:DEP|ARR|Departure|Arrival)\b/i.test(s));if(i<0)return code;   // pas de procédure publiée à ce nom : on écrit le point
  const out=[list[i]];if(!/^[-•]/.test(list[i]))for(let j=i+1;j<list.length&&out.length<3;j++){if(/^(?:[-•]|DEP\b|ARR\b|After TKOF|Arrival|Departure|With ATC|\d\.)/i.test(list[j]))break;out.push(list[j])}return out.join(' ').replace(/^[-•]\s*/,'')}
 // Texte de panne radio de Cannes : celui du dossier de l'école (pas celui de la VAC)
 const LFMD_RADIO=['Outside CTR\n* If arriving from Corsica or via the Nice CTR:\n   * (SB 1000 ft) SA 2000 ft overhead at 2000 ft descend to 1500 ft west of the airfield for overhead joining, then integrate into the downwind leg for the active runway 17/35.\n* Other arrivals:\n   * Arrival via WL1, then integrate into the downwind leg for the active runway 17/35.','Inside CTR\n* In the aerodrome traffic circuit:\n   * Continue until full stop landing.\nOn departure\n* Exit the CTR and return via WL1.\nOn arrival\n* Follow the last clearance received, then join the circuit.'];
+const VACV=3,RADIO_STD='Squawk A7600. Continue in VMC, land at the nearest suitable aerodrome and report arrival to the appropriate ATS unit by the fastest means.';
 const CASH_URL='https://www.ecologie.gouv.fr/politiques-publiques/collaborative-aerodrome-safety-highlights-cash';
 const asc=t=>String(t||'').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/<[—–-]+>/g,'<->').replace(/[—–]/g,'-').replace(/’/g,"'");
 // Remplit la fiche d'un aérodrome à partir du texte de sa VAC (modifiable ensuite dans l'étape Aérodromes)
-async function adFill(icao,force){const f=S.flight;f.ad=f.ad||{};if(f.ad[icao]&&!force)return f.ad[icao];const raw=await fget('vactxt_'+icao).catch(()=>null);if(!raw)return null;
- const r=vacParse(JSON.parse(raw),icao);if(!r)return null;const sv=r.svfr.filter(x=>!/minima|VIS\s*\d|\bHEL\b|^Ingoing and outgoing/i.test(x)).join(' ');
- f.ad[icao]={rwy:r.rwy.join(', '),qfu:r.qfu.join(', '),threats:r.haz.length?asc('Air navigation hazards\n'+r.haz.join('\n')):'',
-  radio:icao==='LFMD'?LFMD_RADIO[0]:asc(r.radio.join('\n')),radio2:icao==='LFMD'?LFMD_RADIO[1]:'',cash:r.cash,
+async function adFill(icao,force){const f=S.flight;f.ad=f.ad||{};if(f.ad[icao]&&!force&&(f.ad[icao].v===VACV||f.ad[icao].edited))return f.ad[icao];const raw=await fget('vactxt_'+icao).catch(()=>null);if(!raw)return null;
+ const r=vacParse(JSON.parse(raw),icao,await rwyDb(icao));if(!r)return null;const sv=r.svfr.filter(x=>!/minima|VIS\s*\d|\bHEL\b|^Ingoing and outgoing/i.test(x)).join(' ');
+ f.ad[icao]={rwy:r.rwy.join(', '),qfu:r.qfu.join(', '),rsrc:r.src,threats:r.haz.length?asc('Air navigation hazards\n'+r.haz.join('\n')):'',
+  radio:icao==='LFMD'?LFMD_RADIO[0]:asc(r.radio.join('\n'))||RADIO_STD,v:VACV,radio2:icao==='LFMD'?LFMD_RADIO[1]:'',cash:r.cash,
   svfr:asc((sv?(sv.length>170?sv.slice(0,167)+'...':sv)+'\n':'')+'SVFR SCF INSIGHT VIS>'+(r.svfrVis?String(r.svfrVis/1000).replace('.',',')+' km':'1,5 km')),
   minima:r.controlled?'Ceiling 1500ft AGL\nVisi 5km\n300 V\n1500 H':'Visi 1,5 km\nClear of clouds\nSurface in sight',ctl:r.controlled,deps:r.dep.slice(0,40).map(asc),arrs:r.arr.slice(0,40).map(asc)};
  f.legs.forEach(l=>ROLES.forEach(([k])=>{if(l[k]===icao&&(l.proc||{})[k])procSet(l,k)}));save();return f.ad[icao]}
@@ -528,7 +548,7 @@ V.ad=()=>{const f=S.flight,ad=f.ad||{},cs=flightIcaos();if(!cs.length)return '<d
  ${f.legs.map((l,n)=>legRoles(n).map(([k,lab])=>`<div class="grid" style="grid-template-columns:150px 1fr;margin-bottom:10px"><label class="f">Leg ${n+1} · ${esc(l[k])}<small style="display:block">${lab}</small><input class="up" data-p="flight.legs.${n}.proc.${k}" data-proc="${n}|${k}" list="pl_${n}_${k}" value="${esc((l.proc||{})[k]||'')}" placeholder="procédure / point" autocomplete="off" autocapitalize="characters"><datalist id="pl_${n}_${k}">${procCodes(ad[l[k]],k).map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
   <label class="f">Texte écrit dans la case Procedure<textarea rows="2" data-p="flight.legs.${n}.procTxt.${k}">${esc((l.procTxt||{})[k]||'')}</textarea></label></div>`).join('')).join('')}</div>
  ${cs.map(c=>{const a=ad[c],v=(S.vac||{})[c];return `<div class="card"><h2>${esc(c)} <small>${a?'lu dans la VAC, modifiable':v?'VAC téléchargée':'VAC non téléchargée'}</small> <button class="btn sm" data-a="adfill" data-icao="${esc(c)}">Relire la VAC</button></h2>
- ${a?`<div class="grid g3">${F('Pistes','flight.ad.'+c+'.rwy',{ph:'17, 35'})}${F('QFU','flight.ad.'+c+'.qfu',{ph:'170, 350'})}<label class="check" style="border:0"><input type="checkbox" data-p="flight.ad.${c}.cash" data-r="1" ${a.cash?'checked':''}><span class="grow">CASH disponible</span></label></div>
+ ${a?`<div class="grid g3">${F('Pistes <small>'+({vac:'tableau VAC',db:'base OurAirports',txt:'texte VAC'}[a.rsrc]||'')+'</small>','flight.ad.'+c+'.rwy',{ph:'17, 35'})}${F('QFU'+(a.qfu?'':' <small>non lu</small>'),'flight.ad.'+c+'.qfu',{ph:'170, 350'})}<label class="check" style="border:0"><input type="checkbox" data-p="flight.ad.${c}.cash" data-r="1" ${a.cash?'checked':''}><span class="grow">CASH disponible</span></label></div>
  <div class="grid g2">${ta('Planning minima <small>'+(a.ctl?'espace contrôlé':'espace non contrôlé')+'</small>','flight.ad.'+c+'.minima',4)}${ta('Remarques météo (VFR spécial)','flight.ad.'+c+'.svfr',4)}</div>
  ${ta('Radiocommunication failure','flight.ad.'+c+'.radio',5,'Non publié sur la VAC')}${a.radio2?ta('Radiocommunication failure, colonne de droite','flight.ad.'+c+'.radio2',4):''}
  ${ta('Threats','flight.ad.'+c+'.threats',5,'Aucun danger publié sur la VAC')}`:`<p class="note">${v?'Appuie sur « Relire la VAC » pour remplir cette fiche.':'Télécharge d\'abord la VAC à l\'étape Données.'}</p>`}</div>`}).join('')}
