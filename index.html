@@ -166,7 +166,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='47';
+const KEY='ff-v2',APPV='48';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['perf','Performances'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -199,7 +199,7 @@ const TYPES={
   mtom:1310,mlm:1280,mzfm:1265,poly:[[2.40,940],[2.40,1080],[2.469,1310],[2.53,1310],[2.53,940]],ax:[2.38,2.56,900,1360],
   rows:[['front','Front seats',2.30],['rear','Rear seats',3.25],['cabin','Cockpit baggage',3.89],['ext','Extended baggage',4.54]],bag:[['cabin',45],['ext',18]],bagTot:45,
   vr:m=>m<=940?56:m<=1100?61:67,vref:m=>m<=940?66:m<=1100?76:77},
- DA42D:{label:'DA42 D',twin:1,fuel:{taxi:1,cruise:10.5,hold:7.5,approach:3,finalRes:8,printedRes:8,usable:50,usableAux:76.4,kg:3},fuelTpl:'fuel42',mbTpl:'mb_DA42D',xls:'mbxlsx_DA42D',perf:false,
+ DA42D:{label:'DA42 D',twin:1,perf42:1,fuel:{taxi:1,cruise:10.5,hold:7.5,approach:3,finalRes:8,printedRes:8,usable:50,usableAux:76.4,kg:3},fuelTpl:'fuel42',mbTpl:'mb_DA42D',xls:'mbxlsx_DA42D',perf:true,
   mtom:1785,mlm:1700,mzfm:1650,poly:[[2.35,1250],[2.35,1468],[2.40,1785],[2.49,1785],[2.49,1600],[2.42,1250]],ax:[2.33,2.51,1200,1850],
   rows:[['front','Front seats',2.30],['rear','Rear seats',3.25],['nose','Nose baggage',0.60],['deice','De-icing fluid',1.00],['cabin','Cabin baggage',3.89],['ext','Extension baggage',4.54]],bag:[['nose',30],['cabin',45],['ext',18]],bagTot:45,
   vr:m=>72,vref:m=>76},
@@ -544,7 +544,7 @@ $('#f_fpl').addEventListener('change',e=>loadTpl(e.target,'fpl',1));
 $('#f_fuel').addEventListener('change',e=>loadTpl(e.target,'fuel',1));
 $('#f_mb').addEventListener('change',e=>loadTpl(e.target,'mb',1));
 $('#f_perft').addEventListener('change',e=>loadTpl(e.target,'perftpl',1));
-$('#f_perfm').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const t=await file.text(),j=JSON.parse(t);if(j.format!=='brief42-perf-da40d'||!j.charts||!j.charts.tod){toast('Ce fichier n\'est pas celui des abaques');return}await fput('perfmodel',t);PM=null;await refreshHave();render();toast('Abaques enregistrés sur cet appareil')}catch(x){toast('Fichier illisible')}});
+$('#f_perfm').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const t=await file.text(),j=JSON.parse(t);if(!/^brief42-perf/.test(j.format||'')||!j.charts||!j.charts.tod){toast('Ce fichier n\'est pas celui des abaques');return}await fput('perfmodel',t);PM=null;await refreshHave();render();toast('Abaques enregistrés sur cet appareil')}catch(x){toast('Fichier illisible')}});
 $('#f_vac').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file||!vacPick)return;try{await vacStore(vacPick,await file.arrayBuffer(),'importée');render();toast('Carte '+vacPick+' enregistrée')}catch(x){toast('Carte non enregistrée : '+x.message)}});
 let tplKey='',xlsKey='mbxlsx';
 $('#f_tpl').addEventListener('change',e=>loadTpl(e.target,tplKey,1));
@@ -1104,7 +1104,7 @@ const PF={
  run(c,pa,oat,mass,wind){const cal=c.cal,warn=[],x=PF.lin(oat,...cal.oat),y1=PF.fam(c.L,c.keys,pa,x);
   if(oat<cal.oat[0]||oat>cal.oat[1])warn.push('température hors abaque');if(pa>c.keys[c.keys.length-1])warn.push('altitude hors abaque');
   const mlo=Math.min(cal.mass[0],cal.mass[1]),mhi=Math.max(cal.mass[0],cal.mass[1]);if(mass>mhi+.5)warn.push('masse supérieure à l\'abaque');
-  const xm=PF.lin(Math.max(mlo,Math.min(mhi,mass)),...cal.mass),p=PF.guide(c.M,cal.mass[2],y1,xm),y2=p[p.length-1][1],vals=[PF.val(c,y1),PF.val(c,y2)];let p2=null;
+  const xm=PF.lin(Math.max(mlo,Math.min(mhi,mass)),...cal.mass),p=PF.guide(c.M,cal.mx0!=null?cal.mx0:cal.mass[2],y1,xm),y2=p[p.length-1][1],vals=[PF.val(c,y1),PF.val(c,y2)];let p2=null;
   if(cal.wind&&wind!=null){let fam=c.HW,w=wind;if(wind<0){if(c.TW&&c.TW.length)fam=c.TW;else{w=0;warn.push('vent arrière : pas de courbe, non corrigé')}}
    const aw=Math.min(Math.abs(w),cal.wind[1]);if(Math.abs(w)>cal.wind[1])warn.push('vent hors abaque');
    if(aw>0){p2=PF.guide(fam,cal.wind[2],y2,PF.lin(aw,...cal.wind))}else p2=[[cal.wind[2],y2],[cal.wind[3],y2]];vals.push(PF.val(c,p2[p2.length-1][1]))}
@@ -1112,6 +1112,8 @@ const PF={
  tas(c,pa,disa,pct=70){const[X0,X1,Y0,Y1]=c.cal,y=Y0-(pa/16000)*(Y0-Y1),ks=[-10,0,10,20],nm=[pct+'m10',''+pct,pct+'p10',pct+'p20'],xs=nm.map(n=>c.lines[n][0]*y+c.lines[n][1]);
   const d=Math.max(-10,Math.min(20,disa));let i=0;while(i<2&&d>ks[i+1])i++;const x=xs[i]+(xs[i+1]-xs[i])*(d-ks[i])/10;
   return{v:Math.round(105+(x-X0)/(X1-X0)*40),tr:{h:[[X0,y],[x,y]],vtc:[[x,y],[x,Y0]]},warn:disa<-10||disa>20?['écart ISA hors abaque']:[]}},
+ tas42(c,pa,disa){const[x0,pxk,y0,pyk]=c.cal,y=y0-pa/1000*pyk,xs=c.std[0]*y+c.std[1],d=disa<0?disa*c.dm:disa*c.dp,x=xs+d*pxk,v=Math.round(110+(x-x0)/pxk);
+  return{v,tr:{h:[[x0,y],[x,y]],vtc:[[x,y],[x,y0]]},warn:pa>10000?['au-dessus de 10000 ft : lecture à vérifier']:[]}},
  ff(c,pct=70){const[p0,p1,x0,x1,v0,y0,v1,y1]=c.cal,x=PF.lin(pct,p0,p1,x0,x1),y=PF.py(c.curve,x);return{v:Math.round(PF.lin(y,y0,y1,v0,v1)*10)/10,tr:{vtc:[[x,y1],[x,y]],h:[[x,y],[x1,y]]}}}};
 // METAR : vent établi (rafales ignorées), température, QNH
 function parseMetar(m){if(!m)return null;const o={};let k=m.match(/\b(\d{3}|VRB)(\d{2,3})(?:G\d{2,3})?(KT|MPS)\b/);
@@ -1151,16 +1153,19 @@ function perfRwys(icao,c){const a=(S.flight.ad||{})[icao]||{},R=(a.rwy||'').spli
  return R.map((r,i)=>{const d=D[r]||{},q=Q[i]!=null?+Q[i]:+r.slice(0,2)*10;return{r,qfu:q,hw:hwOf(c,q),tora:+d.tora||null,toda:+d.toda||null,asda:+d.asda||null,lda:+d.lda||null}})}
 const inUse=rw=>rw.length?rw.slice().sort((a,b)=>b.hw-a.hw||(b.lda||b.tora||0)-(a.lda||a.tora||0))[0]:null;
 function cruiseAlt(l){const ca=num(l.cruiseAlt);if(ca!=null&&ca>0)return Math.round(ca);const s=String(l.level||'').toUpperCase();let k=s.match(/FL\s*(\d{2,3})/);if(k)return +k[1]*100;k=s.match(/^A\s*(\d{3})$/);if(k)return +k[1]*100;k=s.match(/(\d{3,5})/);return k?+k[1]:null}
-function perfCalc(l){const M=PM&&PM.charts;if(!M||!TD().perf)return null;const ok=c=>/^[A-Z]{4}$/.test(c||'');if(!ok(l.dep))return null;
+function perfCalc(l){const M0=PM&&PM.charts;if(!M0||!TD().perf)return null;const T=acType(),is42=T==='DA42D';if(is42&&!M0.tod42)return null;
+ // abaques DA42 : version « above 1700 kg » au-delà de 1700 kg ; chaque résultat garde le nom de son abaque
+ const K=(b,ms)=>is42?(ms>1700&&M0[b+'42h']?b+'42h':b+'42'):b,M=new Proxy(M0,{get:(o,k)=>o[k]});
+ PF.R=(b,pa,oat,ms,w)=>{const k=K(b,ms),r=PF.run(M0[k],pa,oat,ms,w);r.k=k;return r};const ok=c=>/^[A-Z]{4}$/.test(c||'');if(!ok(l.dep))return null;
  const R={notes:[],legs:l},mb=mbCalc(l),tom=mb?mb.tom:1150,lm=mb?mb.lm:1150;R.tom=tom;R.lm=lm;if(!mb)R.notes.push('Masse et centrage incomplet : calcul à 1150 kg');
  const C=(['dep','dest','alt1','alt2']).reduce((o,k)=>{if(ok(l[k]))o[k]=perfCond(l[k]);return o},{});R.cond=C;
  Object.values(C).forEach(c=>{if(c.elev==null)R.notes.push(c.icao+' : altitude terrain inconnue (VAC non lue), 0 ft pris');if(!c.metar)R.notes.push(c.icao+' : pas de METAR ni de vent saisi, atmosphère standard et vent nul')});
- const d=C.dep;R.dep={c:d,rw:perfRwys(l.dep,d).map(r=>({...r,tor:PF.run(M.tor,d.pa,d.oat,tom,r.hw),tod:PF.run(M.tod,d.pa,d.oat,tom,r.hw)}))};R.dep.use=inUse(R.dep.rw);
- R.toc=PF.run(M.toc,d.pa,d.oat,tom);R.crc=PF.run(M.crc,d.pa,d.oat,tom);
+ const d=C.dep;R.dep={c:d,rw:perfRwys(l.dep,d).map(r=>({...r,tor:PF.R('tor',d.pa,d.oat,tom,r.hw),tod:PF.R('tod',d.pa,d.oat,tom,r.hw)}))};R.dep.use=inUse(R.dep.rw);
+ R.toc=PF.R('toc',d.pa,d.oat,tom);R.crc=PF.R('crc',d.pa,d.oat,tom);if(is42)R.oei=PF.R('oei',d.pa,d.oat,tom);R.is42=is42;
  const ca=cruiseAlt(l);R.cruiseAlt=ca!=null?ca:3000;if(ca==null)R.notes.push('Altitude de croisière non saisie (étape Vol) : TAS calculée à 3000 ft');
- R.tas=PF.tas(M.tas,R.cruiseAlt,d.disa,70);R.ff=PF.ff(M.ff,70);
- ['dest','alt1','alt2'].forEach(k=>{const c=C[k];if(!c)return;const rw=perfRwys(l[k],c).map(r=>({...r,ld:PF.run(M.ld,c.pa,c.oat,lm,r.hw),ldr:PF.run(M.ldr,c.pa,c.oat,lm,r.hw),ldu:PF.run(M.ldu,c.pa,c.oat,lm,r.hw),ldru:PF.run(M.ldru,c.pa,c.oat,lm,r.hw)}));R[k]={c,rw,use:inUse(rw)}});
- if(C.dest)R.ga=PF.run(M.toc,C.dest.pa,C.dest.oat,lm);
+ if(is42){R.tas=PF.tas42(M0.tas42,R.cruiseAlt,d.disa);R.tas.k='tas42';const f1=PF.ff(M0.ff42,70);R.ff1=f1.v;R.ff={...f1,v:Math.round(f1.v*20)/10,k:'ff42'}}else{R.tas=PF.tas(M.tas,R.cruiseAlt,d.disa,70);R.tas.k='tas';R.ff=PF.ff(M.ff,70);R.ff.k='ff'}
+ ['dest','alt1','alt2'].forEach(k=>{const c=C[k];if(!c)return;const rw=perfRwys(l[k],c).map(r=>({...r,ld:PF.R('ld',c.pa,c.oat,lm,r.hw),ldr:PF.R('ldr',c.pa,c.oat,lm,r.hw),ldu:is42?null:PF.R('ldu',c.pa,c.oat,lm,r.hw),ldru:is42?null:PF.R('ldru',c.pa,c.oat,lm,r.hw)}));R[k]={c,rw,use:inUse(rw)}});
+ if(C.dest){R.ga=PF.R('toc',C.dest.pa,C.dest.oat,lm);if(is42)R.gaoei=PF.R('oei',C.dest.pa,C.dest.oat,lm)}
  const u=R.dep.use;if(u){const t=u.tod.v,cw=(u.toda&&u.tora&&u.toda>u.tora)||(u.asda&&u.tora&&u.asda>u.tora);R.cwy=!!cw;
   R.chk=cw?[t<=(u.tora||0),t*1.15<=(u.toda||0),t*1.3<=(u.asda||0)]:[t*1.25<=(u.tora||0)];if(R.chk.some(x=>!x))R.notes.push('Décollage '+l.dep+' RWY '+u.r+' : distance insuffisante')}
  ['dest','alt1','alt2'].forEach(k=>{const a=R[k];if(a&&a.use&&a.use.lda&&a.use.ld.v>a.use.lda*.7)R.notes.push('Atterrissage '+l[k]+' RWY '+a.use.r+' : LD supérieure à LDA x 0,7')});
@@ -1181,7 +1186,8 @@ function drawPerf(T,l,R){const sz=10.5,t=(s,x0,x1,y,o={})=>T.text(String(s),{x0:
  [['dest',546,64,84,147,167,526],['alt1',571,108,131,193,213,549],['alt2',595,108,131,193,213,572]].forEach(([k,ry,a0,a1,b0,b1,by])=>{const a=R[k];if(!a)return;
   (pick[k]||[]).sort((x,y)=>a.rw.indexOf(x)-a.rw.indexOf(y)).forEach(r=>{if(col>4)return;const x=LX[col++];t(r.r,x-22,x+22,522);if(r.lda)t(r.lda,x-22,x+22,ry)});
   if(a.use){t(a.use.ld.v,a0,a1,by);if(a.use.lda)t(Math.round(a.use.lda*.7),b0,b1,by)}});
- if(R.dest&&R.dest.use)T.text('Flapless '+R.dest.use.ldu.v+' m',{x:44,y:604,size:11});
+ if(R.dest&&R.dest.use&&R.dest.use.ldu)T.text('Flapless '+R.dest.use.ldu.v+' m',{x:44,y:604,size:11});
+ if(R.oei){t(R.oei.v,90,111,420);t(fr(Math.round(R.oei.v/10)/10),203.5,224.5,420)}if(R.gaoei){t(R.gaoei.v,107,128,744);t(fr(Math.round(R.gaoei.v/10)/10),220,241,744)}
  if(R.ga){t(R.ga.v,88,109,717);t(fr(Math.round(R.ga.v/10)/10),202,222,717)}}
 // PDF des abaques tracés : une page par abaque utilisé, avec le cheminement de lecture
 async function perfChartsPdf(){await perfModel();if(!PM)throw new Error('model');const{PDFDocument,StandardFonts,rgb}=PDFLib,out=await PDFDocument.create(),font=await out.embedFont(StandardFonts.Helvetica),bold=await out.embedFont(StandardFonts.HelveticaBold),M=PM.charts,img={};
@@ -1193,39 +1199,41 @@ async function perfChartsPdf(){await perfModel();if(!PM)throw new Error('model')
   const land=c.w>c.h,W=land?841.89:595.28,H=land?595.28:841.89,pg=out.addPage([W,H]);let y=H-30;pg.drawText(PDFclean(lines[0]),{x:30,y,size:12,font:bold});lines.slice(1).forEach(s=>{y-=13;pg.drawText(PDFclean(s),{x:30,y,size:9.5,font})});
   const k2=Math.min((W-60)/c.w,(y-40)/c.h),w=c.w*k2,h=c.h*k2;pg.drawImage(jpg,{x:(W-w)/2,y:y-14-h,width:w,height:h});
   pg.drawText('Aide à la préparation : valeurs lues sur les abaques numérisés, à vérifier. Décision GO / NO-GO : commandant de bord.',{x:30,y:16,size:7.5,font,color:rgb(.35,.35,.35)})};
- const multi=(k,r)=>async(title,cond)=>page(k,[title,cond],(pl,arrow,c)=>{const t=r.tr;pl([[t.x,c.cal.yb],[t.x,t.y1]]);arrow([t.x,c.cal.yb],[t.x,t.y1]);pl([[t.x,t.y1],[c.cal.mass[2],t.y1]]);pl(t.p);
+ const multi=(k,r)=>async(title,cond)=>page(k,[title,cond],(pl,arrow,c)=>{const t=r.tr;pl([[t.x,c.cal.yb],[t.x,t.y1]]);arrow([t.x,c.cal.yb],[t.x,t.y1]);pl([[t.x,t.y1],[c.cal.mx0!=null?c.cal.mx0:c.cal.mass[2],t.y1]]);pl(t.p);
   const last=t.p2||t.p,e=last[last.length-1];if(t.p2)pl(t.p2);const xr=(c.cal.wind?c.cal.wind[3]:c.cal.mass[3])+14;pl([e,[xr,e[1]]]);arrow(e,[xr,e[1]])});
  const cs=c=>`${c.icao} · altitude pression ${c.pa} ft (terrain ${c.elev==null?'?':c.elev} ft, QNH ${c.qnh==null?'1013 ISA':c.qnh}) · OAT ${c.oat} °C${c.metar?'':' (ISA)'} · source ${c.src||'aucune (ISA, vent nul)'}`;
  const wtxt=r=>`vent ${r.hw>=0?'de face':'arrière'} ${Math.abs(r.hw)} kt sur QFU ${String(r.qfu).padStart(3,'0')}`;
  for(let n=0;n<S.flight.legs.length;n++){const l=S.flight.legs[n],R=perfCalc(l);if(!R)continue;const L='Leg '+(n+1)+' · ',d=R.dep.c,u=R.dep.use;
-  if(u){await multi('tor',u.tor)(L+'Take-off ground roll · '+l.dep+' RWY '+u.r+' : '+u.tor.v+' m',cs(d)+' · masse '+Math.round(R.tom)+' kg · '+wtxt(u));
-   await multi('tod',u.tod)(L+'Take-off distance over 50 ft · '+l.dep+' RWY '+u.r+' : '+u.tod.v+' m',cs(d)+' · masse '+Math.round(R.tom)+' kg · '+wtxt(u))}
-  await multi('toc',R.toc)(L+'Take-off climb (montée initiale) · '+l.dep+' : '+R.toc.v+' ft/min · pente '+g2(R.toc.v)+' % · nette '+gnet(R.toc.v)+' %',cs(d)+' · masse '+Math.round(R.tom)+' kg');
-  await multi('crc',R.crc)(L+'Cruise climb (montée croisière) · '+l.dep+' : '+R.crc.v+' ft/min · pente '+g2(R.crc.v)+' % · nette '+gnet(R.crc.v)+' %',cs(d)+' · masse '+Math.round(R.tom)+' kg');
-  await page('tas',[L+'Cruise TAS at 70 % load : '+R.tas.v+' kt',`altitude pression ${R.cruiseAlt} ft · ISA ${R.dep.c.disa>=0?'+':''}${Math.round(R.dep.c.disa)} °C (écart du départ)`],(pl,arrow)=>{pl(R.tas.tr.h);pl(R.tas.tr.vtc);arrow(R.tas.tr.vtc[0],R.tas.tr.vtc[1])});
-  await page('ff',[L+'Fuel flow at 70 % load : '+fr(R.ff.v)+' USG/h',''],(pl,arrow)=>{pl(R.ff.tr.vtc);pl(R.ff.tr.h);arrow(R.ff.tr.h[0],R.ff.tr.h[1])});
+  if(u){await multi(u.tor.k,u.tor)(L+'Take-off ground roll · '+l.dep+' RWY '+u.r+' : '+u.tor.v+' m',cs(d)+' · masse '+Math.round(R.tom)+' kg · '+wtxt(u));
+   await multi(u.tod.k,u.tod)(L+'Take-off distance over 50 ft · '+l.dep+' RWY '+u.r+' : '+u.tod.v+' m',cs(d)+' · masse '+Math.round(R.tom)+' kg · '+wtxt(u))}
+  await multi(R.toc.k,R.toc)(L+'Take-off climb (montée initiale) · '+l.dep+' : '+R.toc.v+' ft/min · pente '+g2(R.toc.v)+' % · nette '+gnet(R.toc.v)+' %',cs(d)+' · masse '+Math.round(R.tom)+' kg');
+  if(R.oei)await multi(R.oei.k,R.oei)(L+'One engine inoperative climb (Vz N-1) · '+l.dep+' : '+R.oei.v+' ft/min · pente '+fr(Math.round(R.oei.v/10)/10)+' %',cs(d)+' · masse '+Math.round(R.tom)+' kg');
+  await multi(R.crc.k,R.crc)(L+'Cruise climb (montée croisière) · '+l.dep+' : '+R.crc.v+' ft/min · pente '+g2(R.crc.v)+' % · nette '+gnet(R.crc.v)+' %',cs(d)+' · masse '+Math.round(R.tom)+' kg');
+  await page(R.tas.k,[L+'Cruise TAS at 70 % load : '+R.tas.v+' kt',`altitude pression ${R.cruiseAlt} ft · ISA ${R.dep.c.disa>=0?'+':''}${Math.round(R.dep.c.disa)} °C (écart du départ)`],(pl,arrow)=>{pl(R.tas.tr.h);pl(R.tas.tr.vtc);arrow(R.tas.tr.vtc[0],R.tas.tr.vtc[1])});
+  await page(R.ff.k,[L+'Fuel flow at 70 % load : '+fr(R.ff.v)+' USG/h'+(R.is42?' (2 moteurs, '+fr(R.ff1)+' USG/h par moteur)':''),''],(pl,arrow)=>{pl(R.ff.tr.vtc);pl(R.ff.tr.h);arrow(R.ff.tr.h[0],R.ff.tr.h[1])});
   for(const [k,lab] of [['dest','destination'],['alt1','dégagement 1'],['alt2','dégagement 2']]){const a=R[k];if(!a||!a.use)continue;const r=a.use,c=a.c,mm=' · masse '+Math.round(R.lm)+' kg · '+wtxt(r);
-   await multi('ld',r.ld)(L+'Landing distance over 50 ft, flaps LDG · '+l[k]+' RWY '+r.r+' ('+lab+') : '+r.ld.v+' m',cs(c)+mm);
-   await multi('ldr',r.ldr)(L+'Landing ground roll, flaps LDG · '+l[k]+' RWY '+r.r+' : '+r.ldr.v+' m',cs(c)+mm);
-   if(k==='dest'){await multi('ldu',r.ldu)(L+'Landing distance over 50 ft, flaps UP (flapless) · '+l[k]+' RWY '+r.r+' : '+r.ldu.v+' m',cs(c)+mm);
+   await multi(r.ld.k,r.ld)(L+'Landing distance over 50 ft, flaps LDG · '+l[k]+' RWY '+r.r+' ('+lab+') : '+r.ld.v+' m',cs(c)+mm);
+   await multi(r.ldr.k,r.ldr)(L+'Landing ground roll, flaps LDG · '+l[k]+' RWY '+r.r+' : '+r.ldr.v+' m',cs(c)+mm);
+   if(k==='dest'&&r.ldu){await multi('ldu',r.ldu)(L+'Landing distance over 50 ft, flaps UP (flapless) · '+l[k]+' RWY '+r.r+' : '+r.ldu.v+' m',cs(c)+mm);
     await multi('ldru',r.ldru)(L+'Landing ground roll, flaps UP · '+l[k]+' RWY '+r.r+' : '+r.ldru.v+' m',cs(c)+mm)}}
-  if(R.ga)await multi('toc',R.ga)(L+'Go-around (remise de gaz) · '+l.dest+' : '+R.ga.v+' ft/min · pente '+fr(Math.round(R.ga.v/10)/10)+' %',cs(R.dest.c)+' · masse à l\'atterrissage '+Math.round(R.lm)+' kg')}
- if(!out.getPageCount())throw new Error('vide');out.setTitle('Performances DA40 D - abaques');return out.save()}
+  if(R.gaoei)await multi(R.gaoei.k,R.gaoei)(L+'Go-around N-1 · '+l.dest+' : '+R.gaoei.v+' ft/min · pente '+fr(Math.round(R.gaoei.v/10)/10)+' %',cs(R.dest.c)+' · masse à l\'atterrissage '+Math.round(R.lm)+' kg');
+  if(R.ga)await multi(R.ga.k,R.ga)(L+'Go-around (remise de gaz) · '+l.dest+' : '+R.ga.v+' ft/min · pente '+fr(Math.round(R.ga.v/10)/10)+' %',cs(R.dest.c)+' · masse à l\'atterrissage '+Math.round(R.lm)+' kg')}
+ if(!out.getPageCount())throw new Error('vide');out.setTitle('Performances '+TD().label+' - abaques');return out.save()}
 const PDFclean=s=>String(s==null?'':s).replace(/[\u2018\u2019]/g,"'").replace(/[^\x20-\x7e\xa0-\xff]/g,'');
 async function perfChartsExport(){try{const b=await perfChartsPdf(),f=S.flight,name=`Perfos_${f.dof||''}_${(f.reg||'').replace('-','')}.pdf`,blob=new Blob([b],{type:'application/pdf'}),file=new File([blob],name,{type:'application/pdf'});
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(x){}}dl(blob,name)}
  catch(x){toast(x.message==='model'?'Charge d\'abord le fichier des abaques dans Réglages':x.message==='vide'?'Rien à tracer : départ, METAR et VAC nécessaires':'Erreur : '+x.message)}}
-V.perf=()=>{const f=S.flight,l=cur();if(!TD().perf)return `<div class="card"><h2>Performances <small>${esc(TD().label)}</small></h2><div class="alert w">Les abaques du ${esc(TD().label)} ne sont pas encore numérisés : la feuille PART-CAT Performances sortira vierge pour cet avion.</div></div>`;if(!PM)return `<div class="card"><h2>Performances</h2><div class="alert w">Charge le fichier des abaques (perf_model.json) dans Réglages, ligne « Abaques de performances DA40 D ».</div></div>`;
+V.perf=()=>{const f=S.flight,l=cur();if(!TD().perf)return `<div class="card"><h2>Performances <small>${esc(TD().label)}</small></h2><div class="alert w">Pas d'abaques pour le ${esc(TD().label)} : le manuel fourni (Performances_DA42.pdf) est celui du DA42 à moteurs TAE (DA42 D). Il faut les pages performances de l'AFM du DA42 NG. La feuille PART-CAT Performances sortira vierge pour cet avion.</div></div>`;if(acType()==='DA42D'&&PM&&!PM.charts.tod42)return `<div class="card"><h2>Performances <small>DA42 D</small></h2><div class="alert w">Recharge le nouveau fichier des abaques (perf_model.json, avec le DA42) dans Réglages.</div></div>`;if(!PM)return `<div class="card"><h2>Performances</h2><div class="alert w">Charge le fichier des abaques (perf_model.json) dans Réglages, ligne « Abaques de performances DA40 D ».</div></div>`;
  const R=perfCalc(l),tab=(rows,h)=>`<table class="t"><tr>${h.map((x,i)=>`<th${i?' style="text-align:right"':''}>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map((x,i)=>`<td${i?' style="text-align:right"':' class="l"'}>${x}</td>`).join('')}</tr>`).join('')}</table>`;
  const legs=`<div class="legtabs">${f.legs.map((x,i)=>`<button class="btn sm ${i===f.cur?'on':''}" data-leg="${i}">Leg ${i+1}${x.dep?' · '+esc(x.dep):''}${x.dest?' → '+esc(x.dest):''}</button>`).join('')}</div>`;
  if(!R)return legs+'<div class="card"><p class="note">Saisis d\'abord le départ (Legs).</p></div>';
  const cd=c=>`${esc(c.icao)} · Zp ${c.pa} ft · OAT ${c.oat} °C${c.metar?'':' (ISA)'} · vent ${c.wd==null?(c.ws?'VRB':'calme'):String(c.wd).padStart(3,'0')+'°'} ${c.ws||0} kt`,w=x=>x&&x.warn&&x.warn.length?' <span class="pill no">'+esc(x.warn.join(', '))+'</span>':'',hw=v=>(v>=0?'face ':'arrière ')+Math.abs(v);
- const ld=k=>R[k]?`<h3 style="margin:14px 0 6px">${{dest:'Destination',alt1:'Dégagement 1',alt2:'Dégagement 2'}[k]} · ${cd(R[k].c)}</h3>`+tab(R[k].rw.map(r=>[(r===R[k].use?'<b>':'')+'RWY '+esc(r.r)+(r===R[k].use?' (en service)</b>':''),hw(r.hw),r.lda||'?',Math.round((r.lda||0)*.7)||'?',r.ld.v+w(r.ld),r.ldr.v,r.ldu.v]),['Piste','Vent (kt)','LDA','LDA × 0,7','LD','Roulement','LD flapless']):'';
+ const ld=k=>R[k]?`<h3 style="margin:14px 0 6px">${{dest:'Destination',alt1:'Dégagement 1',alt2:'Dégagement 2'}[k]} · ${cd(R[k].c)}</h3>`+tab(R[k].rw.map(r=>[(r===R[k].use?'<b>':'')+'RWY '+esc(r.r)+(r===R[k].use?' (en service)</b>':''),hw(r.hw),r.lda||'?',Math.round((r.lda||0)*.7)||'?',r.ld.v+w(r.ld),r.ldr.v,r.ldu?r.ldu.v:'—']),['Piste','Vent (kt)','LDA','LDA × 0,7','LD','Roulement','LD flapless']):'';
  return legs+`<div class="card"><h2>Performances <small>leg ${f.cur+1} · TOM ${fr(R.tom,0)} kg · LM ${fr(R.lm,0)} kg</small></h2>
  ${R.notes.map(n=>`<div class="alert w">${esc(n)}</div>`).join('')}
  <h3 style="margin:6px 0 6px">Décollage · ${cd(R.dep.c)}</h3>${tab(R.dep.rw.map(r=>[(r===R.dep.use?'<b>':'')+'RWY '+esc(r.r)+(r===R.dep.use?' (en service)</b>':''),hw(r.hw),r.tora||'?',r.toda||'?',r.asda||'?',r.tod.v+w(r.tod),r.tor.v]),['Piste','Vent (kt)','TORA','TODA','ASDA','TOD','Roulement'])}
  <p class="note">${R.cwy?'Avec CWY ou STW : TOD ≤ TORA, TOD × 1,15 ≤ TODA, TOD × 1,3 ≤ ASDA':'Sans CWY ni STW : TOD × 1,25 ≤ TORA'} · ${R.chk&&R.chk.every(Boolean)?'<span class="pill ok">vérifié</span>':'<span class="pill no">à revoir</span>'}</p>
- <h3 style="margin:14px 0 6px">Montée et croisière</h3>${tab([['Montée initiale',R.toc.v+' ft/min'+w(R.toc),g2(R.toc.v)+' %',gnet(R.toc.v)+' %'],['Montée croisière',R.crc.v+' ft/min'+w(R.crc),g2(R.crc.v)+' %',gnet(R.crc.v)+' %'],R.ga?['Remise de gaz ('+esc(l.dest)+', LM)',R.ga.v+' ft/min'+w(R.ga),fr(Math.round(R.ga.v/10)/10)+' %','']:null].filter(Boolean),['','Vz','Pente','Pente nette'])}
+ <h3 style="margin:14px 0 6px">Montée et croisière</h3>${tab([['Montée initiale',R.toc.v+' ft/min'+w(R.toc),g2(R.toc.v)+' %',gnet(R.toc.v)+' %'],['Montée croisière',R.crc.v+' ft/min'+w(R.crc),g2(R.crc.v)+' %',gnet(R.crc.v)+' %'],R.ga?['Remise de gaz ('+esc(l.dest)+', LM)',R.ga.v+' ft/min'+w(R.ga),fr(Math.round(R.ga.v/10)/10)+' %','']:null,R.oei?['Montée N-1, un moteur (départ)',R.oei.v+' ft/min'+w(R.oei),fr(Math.round(R.oei.v/10)/10)+' %','']:null,R.gaoei?['Remise de gaz N-1 ('+esc(l.dest)+')',R.gaoei.v+' ft/min'+w(R.gaoei),fr(Math.round(R.gaoei.v/10)/10)+' %','']:null].filter(Boolean),['','Vz','Pente','Pente nette'])}
  <p class="note">Croisière 70 % à ${R.cruiseAlt} ft, ISA ${R.dep.c.disa>=0?'+':''}${Math.round(R.dep.c.disa)} : TAS ${R.tas.v} kt · consommation ${fr(R.ff.v)} USG/h (abaque ; la feuille fuel utilise ${fr(S.settings.fuel.cruise)} USG/h).</p>
  ${ld('dest')}${ld('alt1')}${ld('alt2')}</div>
  <div class="card"><h2>Vent et température <small>par aérodrome</small></h2>
