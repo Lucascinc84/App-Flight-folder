@@ -134,7 +134,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='22';
+const KEY='ff-v2',APPV='23';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -172,7 +172,7 @@ async function fput(k,v){const db=await DB;return new Promise((res,rej)=>{const 
 async function fdel(k){const db=await DB;return new Promise((res,rej)=>{const t=db.transaction('files','readwrite');t.objectStore('files').delete(k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 async function fget(k){const db=await DB;return new Promise((res,rej)=>{const r=db.transaction('files').objectStore('files').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 let have={folder:false,fpl:false,fuel:false};
-async function refreshHave(){try{have.folder=!!(await fget('folder'));have.fpl=!!(await fget('fpl'));have.fuel=!!(await fget('fuel'));have.mb=!!(await fget('mb'));have.mbx=!!(await fget('mbxlsx'));have.mbimg={};for(let i=0;i<S.flight.legs.length;i++)have.mbimg[i]=!!(await fget('mbimg'+i))}catch(e){}}
+async function refreshHave(){try{have.folder=!!(await fget('folder'));have.fpl=!!(await fget('fpl'));have.fuel=!!(await fget('fuel'));have.mb=!!(await fget('mb'));have.mbx=!!(await fget('mbxlsx'));for(const c of Object.keys(S.vac||{})){const t=await fget('vactxt_'+c).catch(()=>null);if(t)S.vac[c].kinds=vacKinds(JSON.parse(t))}have.mbimg={};for(let i=0;i<S.flight.legs.length;i++)have.mbimg[i]=!!(await fget('mbimg'+i))}catch(e){}}
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -440,9 +440,9 @@ const flightIcaos=()=>[...new Set(S.flight.legs.flatMap(l=>ROLES.map(r=>l[r[0]])
 let pdfjsLib=null;async function pdfjs(){if(!pdfjsLib){try{pdfjsLib=await import('./pdf.min.mjs')}catch(x){throw new Error('fichiers pdf.min.mjs et pdf.worker.min.mjs absents du dépôt GitHub')}pdfjsLib.GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs'}return pdfjsLib}
 // Type de chaque page : APP, ATT, GMC, APDC (cartes) ou TXT (pages de texte)
 function vacKinds(texts){let n=0;return texts.map(t=>{const u=t.toUpperCase();
-  if(/\bTXT\s*\d/.test(u)||u.length>2500)return 'TXT';n++;
+  if(/\bTXT\s*\d/.test(u))return 'TXT';n++;   // seul le repère TXT du pied de page compte : la carte d'approche porte beaucoup de texte elle aussi
   if(/APDC|AIRES? DE STATIONNEMENT/.test(u))return 'APDC';if(/\bGMC\b|MOUVEMENTS? [AÀ] LA SURFACE/.test(u))return 'GMC';
-  if(/\bATT\s*\d|ATTERRISSAGE [AÀ] VUE/.test(u))return 'ATT';if(/\bAPP\s*\d|APPROCHE [AÀ] VUE/.test(u))return 'APP';
+  if(/APPROCHE [AÀ] VUE|\bAPP\s*0\d\b/.test(u))return 'APP';if(/ATTERRISSAGE [AÀ] VUE|\bATT\s*0\d\b/.test(u))return 'ATT';
   return n===1?'APP':n===2?'ATT':'SOL'})}
 async function vacStore(icao,buf,cycle){const u=new Uint8Array(buf);if(String.fromCharCode(u[0],u[1],u[2],u[3])!=='%PDF')throw new Error('pas un PDF');
  await fput('vac_'+icao,buf);const lib=await pdfjs(),doc=await lib.getDocument({data:u.slice()}).promise,texts=[];
@@ -458,7 +458,7 @@ async function runVac(force){const set=(k,s2,m)=>{task[k]={s:s2,m};if(tab==='dat
 async function openVac(icao){const b=await fget('vac_'+icao);if(!b){toast('Carte non téléchargée');return}const u=URL.createObjectURL(new Blob([b],{type:'application/pdf'})),l=document.createElement('a');l.href=u;l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 let vacPick='';
 // pages de cartes à placer dans le dossier : tout pour départ et arrivée, APP + ATT seulement pour les dégagements (pas de cartes sol)
-function vacPages(icao,alt){const v=(S.vac||{})[icao];if(!v)return[];return v.kinds.map((k,i)=>[k,i]).filter(([k])=>k!=='TXT'&&(!alt||k==='APP'||k==='ATT')).map(x=>x[1])}
+function vacPages(icao,alt){const v=(S.vac||{})[icao];if(!v)return[];const first=v.kinds.findIndex(k=>k!=='TXT');return v.kinds.map((k,i)=>[k,i]).filter(([k,i])=>k!=='TXT'&&(!alt||k==='APP'||k==='ATT'||i===first)).map(x=>x[1])}
 function loadJs(src){return new Promise((ok,ko)=>{if(window.JSZip)return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>ko(new Error('fichier jszip.min.js absent du dépôt GitHub'));document.head.appendChild(e)})}
 // Remplit le vrai fichier Excel de l'école (formules et graphique intacts) avec les valeurs du leg
 async function mbFill(l){const buf=await fget('mbxlsx');if(!buf)throw new Error('xlsx');const m=mbCalc(l);if(!m)throw new Error('calc');await loadJs('jszip.min.js');
