@@ -134,7 +134,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='36';
+const KEY='ff-v2',APPV='37';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -232,7 +232,7 @@ V.init=()=>{const f=S.flight,a=plane();return `
 </div>
 <div class="card"><h2>Operator</h2><div class="grid w">${F('Safety bulletin','flight.bulletin',{ph:'Reviewed (BSV 39 - 40)'})}</div></div>
 <div class="card"><h2>Aérodromes en route <small>pour les NOTAM</small></h2><div class="grid w">${F('Codes OACI séparés par des espaces','flight.enroute',{up:1,ph:'LFTF LFMQ'})}</div>
- <p class="note">Ajoutés au PIB SOFIA comme aérodromes survolés : leurs NOTAM figurent dans le dossier, utiles en cas de déroutement.</p></div>
+ <p class="note">Envoyés à SOFIA comme dégagements : leurs NOTAM figurent dans le PIB, utiles en cas de déroutement.</p></div>
 `};
 
 function statusCard(){const m=missing();return `<div class="card"><h2>État du dossier</h2>
@@ -287,7 +287,7 @@ ${awLists?`<div class="card"><h2>Dossier de vol Aeroweb <small>un seul pour tout
  <p class="note">${f.dossier&&f.dossier.pages?f.dossier.pages+' pages téléchargées, placées dans le PDF avant la page Weather.':'Aucun dossier téléchargé pour l\'instant.'} Options de base de ton compte Aeroweb, avec le domaine EUROC ajouté.</p></div>`:''}
 ${Object.keys(f.wx||{}).length?`<div class="card"><h2>METAR et TAF <small>${esc(f.wxTime||'')}</small></h2>${[...new Set(f.legs.flatMap(l=>ROLES.map(r=>l[r[0]]).filter(Boolean)))].map(c=>{const w=f.wx[c];return `<div class="check"><span style="width:60px;font-weight:700">${esc(c)}</span><span class="grow fplmsg" style="border:0;background:none;padding:0">${w&&(w.metar||w.taf)?esc([w.metar,w.taf].filter(Boolean).join('\n')).replace(/\n/g,'<br>'):'<span class="pill no">pas de METAR ni de TAF</span>'}</span></div>`}).join('')}</div>`:''}
 <div class="card"><h2>NOTAM <small>PIB route SOFIA, en anglais</small> <button class="btn sm" data-a="runnotam">Redemander</button></h2>
- ${(()=>{const P=pibParams(),n=f.notam;return `<p class="note" style="margin:0 0 10px">Route ${esc(P.route.join(' → ')||'?')}${P.enr.length?' (en route : '+esc(P.enr.join(', '))+')':''} · dégagements ${esc(P.alt.join(', ')||'aucun')} · VFR · FL ${P.fl_lower} à ${P.fl_upper} · rayon ${P.radiusAD} NM · demi-largeur ${P.width} NM · durée ${P.duration.slice(0,2)} h</p>${n&&n.pages?`<div class="check"><span class="grow">${n.nb} NOTAM · PIB de ${n.pages} pages${n.src==='app'?' (mis en page par l\'app)':''} · ${esc(n.time||'')}${n.sup&&n.sup.length?'<small>SUP AIP cités : '+esc(n.sup.join(', '))+'</small>':''}</span><button class="btn sm" data-a="openpib">Lire</button></div>`:'<p class="note">Pas encore de PIB.</p>'}`})()}</div>
+ ${(()=>{const P=pibParams(),n=f.notam;return `<p class="note" style="margin:0 0 10px">Route ${esc(P.route.join(' → ')||'?')} · dégagements SOFIA ${esc(P.alt.join(', ')||'aucun')} · VFR · FL ${P.fl_lower} à ${P.fl_upper} · rayon ${P.radiusAD} NM · demi-largeur ${P.width} NM · durée ${P.duration.slice(0,2)} h</p>${n&&n.pages?`<div class="check"><span class="grow">${n.nb} NOTAM · PIB de ${n.pages} pages${n.src==='app'?' (mis en page par l\'app)':''} · ${esc(n.time||'')}${n.sup&&n.sup.length?'<small>SUP AIP cités : '+esc(n.sup.join(', '))+'</small>':''}</span><button class="btn sm" data-a="openpib">Lire</button></div>`:'<p class="note">Pas encore de PIB.</p>'}`})()}</div>
 <div class="card"><h2>Cartes VAC <small>atlas VAC du SIA, cycle en vigueur</small> <button class="btn sm" data-a="runvac">Télécharger à nouveau</button></h2>
  ${flightIcaos().map(c=>{const v=(S.vac||{})[c];return `<div class="check"><span style="width:60px;font-weight:700">${esc(c)}</span><span class="grow">${v?`<small>${v.pages} pages · ${esc(v.cycle.replace(/_/g,' '))}</small><span class="row" style="gap:6px;margin-top:6px">${v.kinds.map((k,i)=>{const on=vacPages(c,altOnly(c)).includes(i);return `<button class="btn sm ${on?'on':''}" style="height:32px;padding:0 9px;${on?'':'opacity:.45'}" data-a="vacpg" data-icao="${esc(c)}" data-i="${i}">${i+1} · ${k}</button>`}).join('')}</span>`:'<span class="pill no">pas encore téléchargée</span>'}</span>${v?`<button class="btn sm" data-a="openvac" data-icao="${esc(c)}">Lire</button>`:''}<button class="btn sm" data-a="pickvac" data-icao="${esc(c)}">Importer</button></div>`}).join('')||'<p class="note">Saisis d\'abord les aérodromes à l\'étape Legs.</p>'}
  <p class="note">Par défaut : pages 1, 2 et 3 pour le départ et l'arrivée ; pages 1 et 2 pour les dégagements. Chaque pastille est une page de la VAC : allumée, elle va dans le dossier ; touche-la pour l'ajouter ou la retirer. « Importer » sert si le téléchargement échoue.</p></div>
@@ -611,8 +611,8 @@ V.ad=()=>{const f=S.flight,ad=f.ad||{},cs=flightIcaos();if(!cs.length)return '<d
 function sofiaUuid(){let dt=Date.now();return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=(dt+Math.random()*16)%16|0;dt=Math.floor(dt/16);return(c==='x'?r:(r&3|8)).toString(16)})}
 const qenc=o=>Object.entries(o).flatMap(([k,v])=>Array.isArray(v)?v.map(x=>encodeURIComponent(k+'[]')+'='+encodeURIComponent(x)):[encodeURIComponent(k)+'='+encodeURIComponent(v)]).join('&');
 // un seul PIB pour tout le vol, comme le dossier météo : route du leg aller, tous les dégagements et les autres terrains du vol en dégagement
-let P_enr=[];function pibParams(){const f=S.flight,l=f.legs[0],ok=c=>/^[A-Z]{4}$/.test(c||'');const enr=[...new Set((f.enroute||'').toUpperCase().split(/[^A-Z]+/).filter(ok))].filter(c=>c!==l.dep&&c!==l.dest),route=[l.dep,...enr,l.dest].filter(ok);
- const alt=[...new Set(f.legs.flatMap(x=>[x.toalt,x.alt1,x.alt2,x.dep,x.dest]).filter(c=>ok(c)&&!route.includes(c)))];P_enr=enr;
+let P_enr=[];function pibParams(){const f=S.flight,l=f.legs[0],ok=c=>/^[A-Z]{4}$/.test(c||'');const enr=[...new Set((f.enroute||'').toUpperCase().split(/[^A-Z]+/).filter(ok))].filter(c=>c!==l.dep&&c!==l.dest),route=[l.dep,l.dest].filter(ok);   // aérodromes en route envoyés à SOFIA comme dégagements (seule façon d'obtenir leurs NOTAM)
+ const alt=[...new Set([...enr,...f.legs.flatMap(x=>[x.toalt,x.alt1,x.alt2,x.dep,x.dest])].filter(c=>ok(c)&&!route.includes(c)))];P_enr=enr;
  const t=/^(\d{1,2}):?(\d{2})$/.exec((l.eobt||'').trim()),d=f.dof||new Date().toISOString().slice(0,10);
  const vf=new Date(d+'T'+(t?t[1].padStart(2,'0')+':'+t[2]:'08:00')+':00Z');if(vf<new Date())vf.setTime(Date.now()+60000);
  const n=S.settings.notam||{},up=String(n.fl_upper||'115').padStart(3,'0');
@@ -650,7 +650,7 @@ async function fetchNotam(set){const P=pibParams();if(P.route.length<2){set('not
  if(!pib){set('notam','ko','v'+APPV+' : réponse de SOFIA illisible (statut '+r.status+') : envoie le fichier de mise au point');return}
  const ids=pibIds(pib),nb=pib.nbNotams!=null?pib.nbNotams:ids.length;set('notam','run',nb+' NOTAM reçus, création du PDF…');
  let b=new ArrayBuffer(0);try{
- const pdfReq={':operation':'NarrowRoutePibPdf',selected:ids,adep:P.route[0],ades:P.route[P.route.length-1],alt:P.alt,waypoints:P.enr,radius:P.radiusAD,corridor:P.width,fl_lower:P.fl_lower,fl_upper:P.fl_upper,title:'prepa_roadnotam',duration:P.duration,validFrom:P.valid_from,uuid,isFromSofia:'true',isFlightRecord:'false'};
+ const pdfReq={':operation':'NarrowRoutePibPdf',selected:ids,adep:P.route[0],ades:P.route[P.route.length-1],alt:P.alt,waypoints:[],radius:P.radiusAD,corridor:P.width,fl_lower:P.fl_lower,fl_upper:P.fl_upper,title:'prepa_roadnotam',duration:P.duration,validFrom:P.valid_from,uuid,isFromSofia:'true',isFlightRecord:'false'};
  await relay(SO+'/content/sofia/NarrowRoutePibPdf',{body:qenc(pdfReq),referer:ref});
  const g=await relay(SO+'/content/sofia/NarrowRoutePibPdf?'+qenc({':operation':'NarrowRoutePibPdf',uuid,isFromSofia:'true'}),{referer:ref});b=await g.bytes()}catch(x){captured.sofia_pib_pdf_reponse='ERREUR '+x.message}
  const u=new Uint8Array(b.byteLength?b:new ArrayBuffer(4));
