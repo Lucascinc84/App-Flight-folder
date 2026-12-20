@@ -134,7 +134,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='28';
+const KEY='ff-v2',APPV='29';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -458,11 +458,13 @@ async function vacText(u){const lib=await pdfjs(),o={data:u.slice(),cMapUrl:PJCD
 async function vacRetext(){for(const c of Object.keys(S.vac||{})){const v=S.vac[c];if(v.tx===TXV)continue;const b=await fget('vac_'+c).catch(()=>null);if(!b)continue;
   try{const{texts}=await vacText(new Uint8Array(b));await fput('vactxt_'+c,JSON.stringify(texts));v.tx=TXV;save()}catch(x){}}}
 // base de pistes OurAirports (secours quand le tableau de la VAC n'est pas lisible)
-let rwyAll=null;async function rwyDb(icao){S.rwydb=S.rwydb||{};if(S.rwydb[icao])return S.rwydb[icao];
+let rwyAll=null;async function rwyDb(icao){S.rwydb=S.rwydb||{};if(S.rwydbv!==2)S.rwydb={};if(S.rwydb[icao])return S.rwydb[icao];
  try{if(!rwyAll){const r=await fetch('https://davidmegginson.github.io/ourairports-data/runways.csv');if(!r.ok)return null;rwyAll=await r.text()}
   const rows=[];rwyAll.split('\n').forEach(line=>{if(line.indexOf(',"'+icao+'",')<0)return;const c=line.split(',').map(x=>x.replace(/^"|"$/g,''));if(c[2]!==icao||c[7]==='1')return;
-   const surf=(c[5]||'').toUpperCase(),le=c[8],he=c[14];if(!/^\d{2}[LRC]?$/.test(le||'')||/^H/.test(le))return;rows.push({le,he,surf,len:+c[3]||0,paved:/ASP|CON|BIT|PEM|TAR|PAV|MAC/.test(surf)&&!/GRASS|TURF|GRS/.test(surf)})});
-  S.rwydb[icao]=rows;save();return rows}catch(x){return null}}
+   const surf=(c[5]||'').toUpperCase(),le=c[8],he=c[14];if(!/^\d{2}[LRC]?$/.test(le||'')||/^H/.test(le))return;
+   const la1=+c[9],lo1=+c[10],la2=+c[15],lo2=+c[16];let hdg=c[12]!==''?+c[12]:NaN;if(isNaN(hdg)&&la1&&la2){const r=Math.PI/180,y=Math.sin((lo2-lo1)*r)*Math.cos(la2*r),x=Math.cos(la1*r)*Math.sin(la2*r)-Math.sin(la1*r)*Math.cos(la2*r)*Math.cos((lo2-lo1)*r);hdg=(Math.atan2(y,x)/r+360)%360}
+   rows.push({le,he,surf,len:+c[3]||0,hdg,lat:la1||null,lon:lo1||null,paved:/ASP|CON|BIT|PEM|TAR|PAV|MAC/.test(surf)&&!/GRASS|TURF|GRS/.test(surf)})});
+  S.rwydb[icao]=rows;S.rwydbv=2;save();return rows}catch(x){return null}}
 async function vacStore(icao,buf,cycle){const u=new Uint8Array(buf);if(String.fromCharCode(u[0],u[1],u[2],u[3])!=='%PDF')throw new Error('pas un PDF');
  await fput('vac_'+icao,buf);const{texts,n}=await vacText(u);
  await fput('vactxt_'+icao,JSON.stringify(texts));S.vac=S.vac||{};S.vac[icao]={cycle,pages:n,kinds:vacKinds(texts),tx:TXV};save();if(flightIcaos().includes(icao))await adFill(icao,!((S.flight.ad||{})[icao]||{}).edited).catch(()=>{});return S.vac[icao]}
@@ -518,24 +520,34 @@ function vacParse(texts,icao,db){const pages=texts.filter(t=>new RegExp('AD\\s*2
  const svfr=en('svfr'),vis=/ACFT\s*:\s*VIS\s*(\d{3,4})\s*m/i.exec(sec.svfr||'');
  const ctl=/\bTWR\b|\bCTR\b|ATC clearance/.test(full),afis=/\bAFIS\b/.test(full)&&!/\bTWR\b/.test(full);
  let radio=en('radio').concat(en('transit'));{let last=-1;radio.forEach((s,i)=>{if(/A7600|TKOF|\bCTR\b|clearance|\bland|TRANSIT|\bARR\b|\bDEP\b|radio|circuit|pattern/i.test(s))last=i});radio=radio.slice(0,last+1)}
- return{src,qfu:qfu.slice(0,4),rwy:rwy.slice(0,4),haz,radio,svfr,svfrVis:vis?+vis[1]:0,dep:en('dep'),arr:en('arr'),cash:/CASH\s*:|Collaborative Aerodrome Safety Highlights/i.test(full),controlled:ctl&&!afis,keys:Object.keys(sec)}}
+ const vm=/VAR\s*:?\s*(\d{1,2}(?:[.,]\d)?)\s*°\s*([EW])/i.exec(all),magvar=vm?(+vm[1].replace(',','.'))*(vm[2].toUpperCase()==='E'?1:-1):null;   // déclinaison magnétique imprimée sur la carte
+ return{src,magvar,qfu:qfu.slice(0,4),rwy:rwy.slice(0,4),haz,radio,svfr,svfrVis:vis?+vis[1]:0,dep:en('dep'),arr:en('arr'),cash:/CASH\s*:|Collaborative Aerodrome Safety Highlights/i.test(full),controlled:ctl&&!afis,keys:Object.keys(sec)}}
 // Procédure choisie (ex. WD2, WL1, AW) : phrase anglaise de la VAC qui la décrit ; sinon le point lui-même
 function vacProc(list,code){code=(code||'').trim();if(!code)return'';const re=new RegExp('(?:^|[^A-Z0-9])'+code.toUpperCase().replace(/[^A-Z0-9]/g,'')+'(?![A-Z0-9])');
  let i=list.findIndex(s=>re.test(s.toUpperCase())&&/^(?:[-•]\s*)?(?:DEP|ARR|Departure|Arrival)\b/i.test(s));if(i<0)return code;   // pas de procédure publiée à ce nom : on écrit le point
  const out=[list[i]];if(!/^[-•]/.test(list[i]))for(let j=i+1;j<list.length&&out.length<3;j++){if(/^(?:[-•]|DEP\b|ARR\b|After TKOF|Arrival|Departure|With ATC|\d\.)/i.test(list[j]))break;out.push(list[j])}return out.join(' ').replace(/^[-•]\s*/,'')}
 // Texte de panne radio de Cannes : celui du dossier de l'école (pas celui de la VAC)
 const LFMD_RADIO=['Outside CTR\n* If arriving from Corsica or via the Nice CTR:\n   * (SB 1000 ft) SA 2000 ft overhead at 2000 ft descend to 1500 ft west of the airfield for overhead joining, then integrate into the downwind leg for the active runway 17/35.\n* Other arrivals:\n   * Arrival via WL1, then integrate into the downwind leg for the active runway 17/35.','Inside CTR\n* In the aerodrome traffic circuit:\n   * Continue until full stop landing.\nOn departure\n* Exit the CTR and return via WL1.\nOn arrival\n* Follow the last clearance received, then join the circuit.'];
-const VACV=3,RADIO_STD='Squawk A7600. Continue in VMC, land at the nearest suitable aerodrome and report arrival to the appropriate ATS unit by the fastest means.';
+const VACV=4,RADIO_STD='Squawk A7600. Continue in VMC, land at the nearest suitable aerodrome and report arrival to the appropriate ATS unit by the fastest means.';
 const CASH_URL='https://www.ecologie.gouv.fr/politiques-publiques/collaborative-aerodrome-safety-highlights-cash';
 const asc=t=>String(t||'').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/<[—–-]+>/g,'<->').replace(/[—–]/g,'-').replace(/’/g,"'");
 // Remplit la fiche d'un aérodrome à partir du texte de sa VAC (modifiable ensuite dans l'étape Aérodromes)
 async function adFill(icao,force){const f=S.flight;f.ad=f.ad||{};if(f.ad[icao]&&!force&&(f.ad[icao].v===VACV||f.ad[icao].edited))return f.ad[icao];const raw=await fget('vactxt_'+icao).catch(()=>null);if(!raw)return null;
- const r=vacParse(JSON.parse(raw),icao,await rwyDb(icao));if(!r)return null;const sv=r.svfr.filter(x=>!/minima|VIS\s*\d|\bHEL\b|^Ingoing and outgoing/i.test(x)).join(' ');
- f.ad[icao]={rwy:r.rwy.join(', '),qfu:r.qfu.join(', '),rsrc:r.src,threats:r.haz.length?asc('Air navigation hazards\n'+r.haz.join('\n')):'',
+ const db=await rwyDb(icao),r=vacParse(JSON.parse(raw),icao,db);const qq=r?qfuOf(r,db):null;if(!r)return null;const sv=r.svfr.filter(x=>!/minima|VIS\s*\d|\bHEL\b|^Ingoing and outgoing/i.test(x)).join(' ');
+ f.ad[icao]={rwy:r.rwy.join(', '),qfu:qq.list.join(', '),qsrc:qq.src,rsrc:r.src,threats:r.haz.length?asc('Air navigation hazards\n'+r.haz.join('\n')):'',
   radio:icao==='LFMD'?LFMD_RADIO[0]:asc(r.radio.join('\n'))||RADIO_STD,v:VACV,radio2:icao==='LFMD'?LFMD_RADIO[1]:'',cash:r.cash,
   svfr:asc((sv?(sv.length>170?sv.slice(0,167)+'...':sv)+'\n':'')+'SVFR SCF INSIGHT VIS>'+(r.svfrVis?String(r.svfrVis/1000).replace('.',',')+' km':'1,5 km')),
   minima:r.controlled?'Ceiling 1500ft AGL\nVisi 5km\n300 V\n1500 H':'Visi 1,5 km\nClear of clouds\nSurface in sight',ctl:r.controlled,deps:r.dep.slice(0,40).map(asc),arrs:r.arr.slice(0,40).map(asc)};
  f.legs.forEach(l=>ROLES.forEach(([k])=>{if(l[k]===icao&&(l.proc||{})[k])procSet(l,k)}));save();return f.ad[icao]}
+// QFU = cap magnétique de chaque piste, toujours en degrés :
+// 1) tableau de la VAC ; 2) cap vrai de la base de pistes moins la déclinaison (lue sur la VAC, sinon estimée) ; 3) numéro de piste x 10
+function decl(lat,lon){return Math.round((0.75+0.36*lon)*10)/10}   // estimation de la déclinaison en France (2026), à ±1° environ
+function qfuOf(r,db){const R=r.rwy,fmt=v=>String(Math.round(((v%360)+360)%360)||360).padStart(3,'0');
+ if(r.qfu.length&&r.qfu.length>=R.length)return{list:r.qfu,src:'vac'};
+ const ref=(db||[]).find(x=>x.lat!=null),dv=r.magvar!=null?r.magvar:ref?decl(ref.lat,ref.lon):2,list=[];let src=r.magvar!=null?'db':'dbest';
+ R.forEach((w,i)=>{if(r.qfu[i]){list.push(r.qfu[i]);return}const row=(db||[]).find(x=>x.le===w||x.he===w);
+  if(row&&!isNaN(row.hdg)){list.push(fmt((row.le===w?row.hdg:row.hdg+180)-dv))}else{list.push(fmt(+w.slice(0,2)*10));src='approx'}});
+ return{list,src}}
 async function adFillAll(force){for(const c of flightIcaos())await adFill(c,force)}
 function procSet(l,k){const a=(S.flight.ad||{})[l[k]],code=((l.proc||{})[k]||'').trim();l.procTxt=l.procTxt||{};l.procTxt[k]=code?(a?vacProc(k==='dep'?a.deps:a.arrs,code):code):''}
 const procCodes=(a,k)=>a?[...new Set((k==='dep'?a.deps:a.arrs).flatMap(x=>[...x.matchAll(/(?:DEP|ARR) via ([A-Z0-9 /]+?)(?= :| on | and [a-z]|$)/g)].flatMap(m=>m[1].split(/\s*\/\s*|\s+and\s+|\s+/)).filter(t=>/^[A-Z]{1,3}\d?$/.test(t))))]:[];
@@ -548,7 +560,7 @@ V.ad=()=>{const f=S.flight,ad=f.ad||{},cs=flightIcaos();if(!cs.length)return '<d
  ${f.legs.map((l,n)=>legRoles(n).map(([k,lab])=>`<div class="grid" style="grid-template-columns:150px 1fr;margin-bottom:10px"><label class="f">Leg ${n+1} · ${esc(l[k])}<small style="display:block">${lab}</small><input class="up" data-p="flight.legs.${n}.proc.${k}" data-proc="${n}|${k}" list="pl_${n}_${k}" value="${esc((l.proc||{})[k]||'')}" placeholder="procédure / point" autocomplete="off" autocapitalize="characters"><datalist id="pl_${n}_${k}">${procCodes(ad[l[k]],k).map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
   <label class="f">Texte écrit dans la case Procedure<textarea rows="2" data-p="flight.legs.${n}.procTxt.${k}">${esc((l.procTxt||{})[k]||'')}</textarea></label></div>`).join('')).join('')}</div>
  ${cs.map(c=>{const a=ad[c],v=(S.vac||{})[c];return `<div class="card"><h2>${esc(c)} <small>${a?'lu dans la VAC, modifiable':v?'VAC téléchargée':'VAC non téléchargée'}</small> <button class="btn sm" data-a="adfill" data-icao="${esc(c)}">Relire la VAC</button></h2>
- ${a?`<div class="grid g3">${F('Pistes <small>'+({vac:'tableau VAC',db:'base OurAirports',txt:'texte VAC'}[a.rsrc]||'')+'</small>','flight.ad.'+c+'.rwy',{ph:'17, 35'})}${F('QFU'+(a.qfu?'':' <small>non lu</small>'),'flight.ad.'+c+'.qfu',{ph:'170, 350'})}<label class="check" style="border:0"><input type="checkbox" data-p="flight.ad.${c}.cash" data-r="1" ${a.cash?'checked':''}><span class="grow">CASH disponible</span></label></div>
+ ${a?`<div class="grid g3">${F('Pistes <small>'+({vac:'tableau VAC',db:'base OurAirports',txt:'texte VAC'}[a.rsrc]||'')+'</small>','flight.ad.'+c+'.rwy',{ph:'17, 35'})}${F('QFU <small>'+({vac:'tableau VAC',db:'base + VAR de la VAC',dbest:'base + déclinaison estimée',approx:'approché : à vérifier'}[a.qsrc]||'')+'</small>','flight.ad.'+c+'.qfu',{ph:'170, 350'})}<label class="check" style="border:0"><input type="checkbox" data-p="flight.ad.${c}.cash" data-r="1" ${a.cash?'checked':''}><span class="grow">CASH disponible</span></label></div>
  <div class="grid g2">${ta('Planning minima <small>'+(a.ctl?'espace contrôlé':'espace non contrôlé')+'</small>','flight.ad.'+c+'.minima',4)}${ta('Remarques météo (VFR spécial)','flight.ad.'+c+'.svfr',4)}</div>
  ${ta('Radiocommunication failure','flight.ad.'+c+'.radio',5,'Non publié sur la VAC')}${a.radio2?ta('Radiocommunication failure, colonne de droite','flight.ad.'+c+'.radio2',4):''}
  ${ta('Threats','flight.ad.'+c+'.threats',5,'Aucun danger publié sur la VAC')}`:`<p class="note">${v?'Appuie sur « Relire la VAC » pour remplir cette fiche.':'Télécharge d\'abord la VAC à l\'étape Données.'}</p>`}</div>`}).join('')}
