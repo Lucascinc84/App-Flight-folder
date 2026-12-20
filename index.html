@@ -3,81 +3,98 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flight Folder</title>
+<title>Brief42</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0f1b3d">
+<meta name="theme-color" content="#080b11">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#f3f5fa;--card:#fff;--ink:#101828;--mut:#667085;--line:#e3e7ef;--navy:#0f1b3d;--acc:#2f6bff;--ok:#12805c;--bad:#c62828;--warn:#b54708;--r:14px}
+:root{color-scheme:dark;--bg:#080b11;--card:#111722;--card2:#0c111a;--ink:#e8ecf4;--mut:#8b97ab;--line:#222b3a;--navy:#0b0f17;--acc:#3dd6c6;--acc2:#ffb224;--ok:#34d399;--bad:#ff6b5e;--warn:#ffb224;--r:16px}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
-header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:10;padding:10px 16px 0}
-.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.top h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.2px}
-.top .sub{font-size:13px;opacity:.75;flex:1}
-nav{display:flex;gap:2px;overflow-x:auto;margin-top:10px}
-nav button{background:none;border:0;color:#b9c3e0;font:inherit;font-size:15px;padding:10px 14px;border-bottom:3px solid transparent;white-space:nowrap;cursor:pointer}
-nav button.on{color:#fff;border-color:#ffd54a;font-weight:600}
-nav .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;background:#5b678f;vertical-align:middle}
-nav .dot.ok{background:#3ddc97}nav .dot.todo{background:#ffb020}
-nav button .n{display:inline-block;width:22px;height:22px;line-height:22px;border-radius:50%;background:#2a3970;color:#fff;font-size:12px;font-weight:700;text-align:center;margin-right:6px}
-nav button.on .n{background:#ffd54a;color:#111}nav button.done .n{background:#3ddc97;color:#06281b}
-.task{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}.task:last-child{border:0}.task .ic{width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;background:#98a2b3;font-size:14px}
-.task.ok .ic{background:var(--ok)}.task.ko .ic{background:var(--bad)}.task.run .ic{background:var(--acc);animation:pulse 1s infinite}.task.na .ic{background:#d0d5dd}.task small{display:block;color:var(--mut)}
-@keyframes pulse{50%{opacity:.4}}
-main{max-width:900px;margin:0 auto;padding:16px 14px 90px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
-.card h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+body{margin:0;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:radial-gradient(1200px 500px at 50% -120px,#132033 0,var(--bg) 60%) fixed,var(--bg)}
+header{background:rgba(8,11,17,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10;padding:10px 16px 0}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:38px;height:38px;border-radius:10px;background:#000;border:1px solid var(--line)}
+.top h1{font-size:18px;margin:0;font-weight:800;letter-spacing:.6px}
+.top h1 b{color:var(--acc);font-weight:800}
+.top .sub{font-size:12.5px;color:var(--mut);flex:1;min-width:120px}
+nav{display:flex;gap:0;overflow-x:auto;margin-top:10px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{position:relative;background:none;border:0;color:var(--mut);font:inherit;font-size:14px;padding:8px 14px 12px;white-space:nowrap;cursor:pointer;display:flex;align-items:center}
+nav button .n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#1a2231;border:1px solid var(--line);color:var(--mut);font-size:12px;font-weight:700;margin-right:8px;transition:all .25s}
+nav button.done{color:#b9c4d6}nav button.done .n{background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.5);color:var(--ok)}
+nav button.on{color:#fff;font-weight:700}nav button.on .n{background:var(--acc);border-color:var(--acc);color:#04211e;box-shadow:0 0 0 4px rgba(61,214,198,.16)}
+nav button.on::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--acc)}
+#ld{position:fixed;left:0;top:0;height:3px;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));z-index:30;opacity:0}
+#ld.go{animation:ld .42s ease-out}
+@keyframes ld{0%{width:0;opacity:1}80%{width:92%;opacity:1}100%{width:100%;opacity:0}}
+main{max-width:900px;margin:0 auto;padding:18px 14px 104px}
+main.out{opacity:0;transform:translateY(6px);transition:opacity .14s,transform .14s}
+main.in>*{animation:stepIn .38s cubic-bezier(.2,.75,.2,1) both}
+main.in.back>*{animation-name:stepBack}
+main.in>*:nth-child(2){animation-delay:.05s}main.in>*:nth-child(3){animation-delay:.1s}main.in>*:nth-child(4){animation-delay:.15s}main.in>*:nth-child(n+5){animation-delay:.2s}
+@keyframes stepIn{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes stepBack{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.card h2{font-size:16px;margin:0 0 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;letter-spacing:.2px}
 .card h2 small{font-weight:400;color:var(--mut);font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .grid.w{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
-label.f{display:block;font-size:12.5px;color:var(--mut);font-weight:600}
-label.f span.req{color:var(--bad)}
-input,select,textarea{display:block;width:100%;margin-top:4px;font:inherit;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px 11px;min-height:44px}
-textarea{min-height:76px;resize:vertical}
-input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px rgba(47,107,255,.15)}
+label.f{display:block;font-size:12px;color:var(--mut);font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+label.f small{text-transform:none;letter-spacing:0}
+label.f span.req{color:var(--acc2)}
+input,select,textarea{display:block;width:100%;margin-top:6px;font:inherit;text-transform:none;letter-spacing:0;color:var(--ink);background:#0a0e15;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-height:46px;transition:border-color .15s,box-shadow .15s}
+textarea{min-height:84px;resize:vertical}
+input::placeholder,textarea::placeholder{color:#4d596b}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 4px rgba(61,214,198,.14)}
+input:disabled{opacity:.35}
 input.up{text-transform:uppercase}
-.btn{font:inherit;font-weight:600;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-.btn.gold{background:#ffd54a;border-color:#e6bb2e;color:#111}
-.btn.sm{min-height:36px;padding:6px 10px;font-size:14px}
+.btn{font:inherit;font-weight:650;border:1.5px solid var(--line);background:#171e2b;color:var(--ink);border-radius:12px;padding:10px 16px;min-height:46px;cursor:pointer;transition:transform .08s,background .15s,border-color .15s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#04211e}
+.btn.gold{background:var(--acc2);border-color:var(--acc2);color:#231600}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:14px;border-radius:10px}
 .btn.danger{color:var(--bad)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .legtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.legtabs .btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.legtabs .btn.on{background:rgba(61,214,198,.14);color:var(--acc);border-color:var(--acc)}
 table.t{width:100%;border-collapse:collapse}
-table.t th{font-size:12px;color:var(--mut);text-align:left;padding:4px 6px;font-weight:600}
-table.t td{padding:4px 6px;vertical-align:middle}
-table.t td.l{font-weight:600;font-size:14px;white-space:nowrap}
+table.t th{font-size:11.5px;color:var(--mut);text-align:left;padding:4px 6px;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+table.t td{padding:6px;vertical-align:middle;border-top:1px solid #182030}
+table.t td.l{font-weight:650;font-size:14px;white-space:nowrap}
 table.t input{margin:0;min-height:40px;padding:8px}
-.check{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.check{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid #182030;font-size:15px}
 .check:last-child{border:0}
-.check input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;flex:none}
+.check input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;flex:none;accent-color:var(--acc)}
 .check .grow{flex:1}
-.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
-.seg button{font:inherit;font-weight:700;border:0;background:#fff;padding:8px 16px;min-height:40px;cursor:pointer;color:var(--mut)}
-.seg button.y.on{background:#12805c;color:#fff}.seg button.n.on{background:#c62828;color:#fff}
-.seg button.neutral.on{background:var(--navy);color:#fff}
-.note{font-size:13px;color:var(--mut);margin:8px 0 0}
-.alert{border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;background:#fdecea;color:#7a1414;border:1px solid #f4c7c3}
-.alert.w{background:#fff4e0;color:#7a4100;border-color:#f6d9a8}
-.alert.g{background:#e7f6ef;color:#0b5e43;border-color:#b9e3d0}
-.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;background:#eef2ff;color:#2a45a8}
-.pill.ok{background:#e7f6ef;color:#0b5e43}.pill.no{background:#fdecea;color:#7a1414}
-.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;justify-content:center;z-index:9}
-.bar .btn{flex:1;max-width:280px}
-.fplmsg{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#f6f7fb;border:1px solid var(--line);border-radius:10px;padding:10px;word-break:break-word}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;flex:none}
+.seg button{font:inherit;font-weight:700;border:0;background:#0f1520;padding:8px 16px;min-height:40px;cursor:pointer;color:var(--mut)}
+.seg button.y.on{background:var(--ok);color:#04211e}.seg button.n.on{background:var(--bad);color:#2a0704}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+.alert{border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;background:rgba(255,107,94,.10);color:#ffb3ab;border:1px solid rgba(255,107,94,.35)}
+.alert.w{background:rgba(255,178,36,.09);color:#ffd28a;border-color:rgba(255,178,36,.35)}
+.alert.g{background:rgba(52,211,153,.09);color:#8ff0c8;border-color:rgba(52,211,153,.35)}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;background:rgba(61,214,198,.12);color:var(--acc)}
+.pill.ok{background:rgba(52,211,153,.14);color:var(--ok)}.pill.no{background:rgba(255,107,94,.14);color:var(--bad)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(8,11,17,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;z-index:9}
+.bar .btn{flex:1;max-width:300px}
+.fplmsg{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#0a0e15;border:1px solid var(--line);border-radius:12px;padding:10px;word-break:break-word;color:#c9d3e3}
 .hide,[hidden]{display:none!important}
-#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#101828;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90%}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#1c2535;border:1px solid var(--line);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90%}
 #toast.on{opacity:1}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.task{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid #182030}.task:last-child{border:0}
+.task .ic{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;color:#04211e;background:#2a3446;font-size:14px}
+.task.ok .ic{background:var(--ok)}.task.ko .ic{background:var(--bad)}.task.run .ic{background:var(--acc);animation:pulse 1s infinite}.task.na .ic,.task.idle .ic{background:#1a2231;color:var(--mut)}.task small{display:block;color:var(--mut)}
+@keyframes pulse{50%{opacity:.35;transform:scale(.9)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="ld"></div>
 <header>
-  <div class="top"><h1>Flight Folder <small id="appv" style="font-weight:400;font-size:12px;opacity:.7"></small></h1><div class="sub" id="sub"></div>
+  <div class="top"><div class="brand"><svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polygon points="270,196 492,214 500,222 499,236 492,240 270,252" fill="#f4f6fa"/><polygon points="242,196 20,214 12,222 13,236 20,240 242,252" fill="#f4f6fa"/><polygon points="496,214 504,218 504,238 497,240" fill="#c9d1de"/><polygon points="286,240 484,233 484,238 286,250" fill="#d5dbe6"/><polygon points="329,170 332,158 348,158 351,170 352,246 347,266 333,266 328,246" fill="#e9edf3"/><polygon points="335,150 345,150 347,158 333,158" fill="#aeb8c8"/><polygon points="300,153 380,153 380,156 300,156" fill="#8793a6"/><polygon points="16,214 8,218 8,238 15,240" fill="#c9d1de"/><polygon points="226,240 28,233 28,238 226,250" fill="#d5dbe6"/><polygon points="161,170 164,158 180,158 183,170 184,246 179,266 165,266 160,246" fill="#e9edf3"/><polygon points="167,150 177,150 179,158 165,158" fill="#aeb8c8"/><polygon points="132,153 212,153 212,156 132,156" fill="#8793a6"/><polygon points="256,62 265,74 271,104 276,150 277,236 271,300 264,380 261,446 256,458 251,446 248,380 241,300 235,236 236,150 241,104 247,74" fill="#ffffff"/><polygon points="243,126 269,126 273,186 271,214 241,214 239,186" fill="#1b2230"/><polygon points="254.8,126 257.2,126 257.2,214 254.8,214" fill="#ffffff"/><polygon points="245,160 267,160 267,163 245,163" fill="#ffffff"/><polygon points="184,424 328,424 332,430 330,446 182,446 180,430" fill="#f4f6fa"/><polygon points="186,440 326,440 326,444 186,444" fill="#d5dbe6"/><polygon points="253,400 259,400 259,452 253,452" fill="#dfe4ec"/></svg><h1>BRIEF<b>42</b> <small id="appv" style="font-weight:400;font-size:11px;color:var(--mut);letter-spacing:0"></small></h1></div><div class="sub" id="sub"></div>
     <button class="btn sm" data-a="settings">Réglages</button><button class="btn sm" data-a="newflight">Nouveau vol</button></div>
   <nav id="nav"></nav>
 </header>
@@ -98,7 +115,7 @@ table.t input{margin:0;min-height:40px;padding:8px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='14';
+const KEY='ff-v2',APPV='16';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -122,8 +139,8 @@ function newFlight(){const f={dof:new Date().toISOString().slice(0,10),crew:'2',
 function defaults(){return{settings:{filedBy:'',phone:'',operator:'CANNESAVIATIONACADEMY',endurance:'0522',speed:'N0120',rules:'V',ftype:'N'},aircraft:JSON.parse(JSON.stringify(FLEET)),cats:{},pics:[],flight:newFlight()}}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.flight)S=defaults();
-const FUEL0={taxi:0.5,cruise:5.2,hold:3.5,approach:1.5,finalRes:4,usable:28,kg:3};
-if(!S.settings.fuel)S.settings.fuel=Object.assign({},FUEL0);if(!S.settings.fuelFix4){if(S.settings.fuel.finalRes===4.5)S.settings.fuel.finalRes=4;S.settings.fuelFix4=1}if(!S.conn)S.conn={relay:'',key:'',awUser:'',awPass:'',exUser:'',exPass:''};
+const FUEL0={taxi:0.5,cruise:5.2,hold:3.5,approach:1.5,finalRes:4,printedRes:4,usable:28,kg:3};
+if(!S.settings.fuel)S.settings.fuel=Object.assign({},FUEL0);if(!S.settings.fuelFix4){if(S.settings.fuel.finalRes===4.5)S.settings.fuel.finalRes=4;S.settings.fuelFix4=1}if(S.settings.fuel.printedRes==null)S.settings.fuel.printedRes=4;if(!S.conn)S.conn={relay:'',key:'',awUser:'',awPass:'',exUser:'',exPass:''};
 if(!S.settings.mb)S.settings.mb=Object.assign({},MB0);Object.keys(MB_LIST).forEach(r=>{const a=S.aircraft[r];if(a&&a.mass==null){a.mass=MB_LIST[r][0];a.moment=MB_LIST[r][1]}});
 if(!S.flight.wx)S.flight.wx={};
 S.flight.legs.forEach(l=>{if(!l.mb)l.mb={front:'',rear:'',bag:''};if(!l.fuel)l.fuel={trip:'',altMode:'hold',altMin:'',addMin:'',extraMin:''}});
@@ -266,10 +283,10 @@ function mbHtml(l){const m=mbCalc(l);if(!m)return '<div class="alert w">Il faut 
  <tr><td class="l">Take-off mass</td><td style="text-align:right;font-weight:700">${fr(m.tom)}</td><td style="text-align:right;font-weight:700">${fr(m.tocg,2)}</td><td style="text-align:right">${fr(m.tomo)}</td></tr>
  <tr><td class="l">Fuel consumption</td><td style="text-align:right">${fr(m.burn)}</td><td style="text-align:right">${fr(P.armFuel,2)}</td><td style="text-align:right">${fr(m.burn*P.armFuel)}</td></tr>
  <tr><td class="l">Landing mass</td><td style="text-align:right;font-weight:700">${fr(m.lm)}</td><td style="text-align:right;font-weight:700">${fr(m.lcg,2)}</td><td style="text-align:right">${fr(m.lmo)}</td></tr></table>
- <svg viewBox="0 0 520 280" style="width:100%;max-width:560px;display:block;margin:10px auto"><rect x="50" y="30" width="440" height="220" fill="#fff" stroke="#98a2b3"/>
- <polyline points="${[[P.fwdLow,850],[P.fwdLow,P.fwdBreak],[P.fwdHigh,P.maxMass],[P.aft,P.maxMass],[P.aft,850]].map(q=>X(q[0])+','+Y(q[1])).join(' ')}" fill="#eef3ff" stroke="#101828" stroke-width="2.5"/>
- ${[850,P.fwdBreak,P.maxMass].map(v=>`<text x="44" y="${Y(v)+4}" font-size="11" text-anchor="end">${v}</text>`).join('')}${[P.fwdLow,P.fwdHigh,P.aft].map(v=>`<text x="${X(v)}" y="266" font-size="11" text-anchor="middle">${fr(v,3)}</text>`).join('')}
- ${pt(m.tocg,m.tom,'#12805c','T/O')}${pt(m.lcg,m.lm,'#2f6bff','LDG')}</svg>
+ <svg viewBox="0 0 520 280" style="width:100%;max-width:560px;display:block;margin:10px auto"><rect x="50" y="30" width="440" height="220" fill="#0a0e15" stroke="#2a3446"/>
+ <polyline points="${[[P.fwdLow,850],[P.fwdLow,P.fwdBreak],[P.fwdHigh,P.maxMass],[P.aft,P.maxMass],[P.aft,850]].map(q=>X(q[0])+','+Y(q[1])).join(' ')}" fill="rgba(61,214,198,.10)" stroke="#e8ecf4" stroke-width="2"/>
+ ${[850,P.fwdBreak,P.maxMass].map(v=>`<text x="44" y="${Y(v)+4}" font-size="11" fill="#8b97ab" text-anchor="end">${v}</text>`).join('')}${[P.fwdLow,P.fwdHigh,P.aft].map(v=>`<text x="${X(v)}" y="266" font-size="11" fill="#8b97ab" text-anchor="middle">${fr(v,3)}</text>`).join('')}
+ ${pt(m.tocg,m.tom,'#34d399','T/O')}${pt(m.lcg,m.lm,'#60a5fa','LDG')}</svg>
  <div class="row"><span class="pill">Vr ${m.vr} KIAS</span><span class="pill">Vref ${m.vref} KIAS</span><span class="pill ${m.al.length?'no':'ok'}">${m.al.length?'hors limites':'dans l\'enveloppe'}</span></div>
  ${m.al.map(a=>`<div class="alert">${esc(a)}</div>`).join('')}`}
 V.export=()=>`${statusCard()}<div class="card"><h2>Dossier PDF</h2><p class="note" style="margin:0 0 12px">Le PDF reprend les pages de l'école : Cover et plan de vol par leg, Documents, feuille fuel, Safety, décision. Les pages météo, NOTAM, route details, masse et centrage et performances sortent encore vierges.</p>
@@ -289,7 +306,7 @@ V.safety=()=>{const f=S.flight;return `
  ${SAFETY.map((s,i)=>`<div class="check"><span class="grow">${s[0]}</span>${yn('flight.safety.'+i)}</div>`).join('')}</div>
 <div class="card"><h2>General threats review & decision</h2>
  <label class="f">Menaces spécifiques et mitigations<textarea data-p="flight.decisionTxt" placeholder="Threats & mitigations…">${esc(f.decisionTxt)}</textarea></label>
- <div style="margin-top:10px">${FOURR.map((r,i)=>`<label class="check"><input type="checkbox" data-p="flight.r4.${i}" ${f.r4[i]?'checked':''}><span class="grow" style="font-style:italic;color:#e53935;font-size:18px">${r}</span></label>`).join('')}</div>
+ <div style="margin-top:10px">${FOURR.map((r,i)=>`<label class="check"><input type="checkbox" data-p="flight.r4.${i}" ${f.r4[i]?'checked':''}><span class="grow" style="font-style:italic;color:#ff6b5e;font-size:18px">${r}</span></label>`).join('')}</div>
  <div class="row" style="margin-top:12px"><b>Décision</b><span class="seg"><button class="y ${f.decision==='GO'?'on':''}" data-yn="flight.decision" data-v="GO">GO</button><button class="n ${f.decision==='NO GO'?'on':''}" data-yn="flight.decision" data-v="NO GO">NO GO</button></span></div>
 </div>`};
 
@@ -303,7 +320,7 @@ V.set=()=>`<div class="row" style="margin-bottom:12px"><button class="btn sm" da
  ${F('Déposé par','settings.filedBy')}${F('Téléphone (remarques)','settings.phone',{mode:'tel'})}${F('Operator (OPR/)','settings.operator',{up:1})}
  ${F('Endurance (HHMM)','settings.endurance',{mode:'numeric',max:4})}${F('Vitesse par défaut','settings.speed',{up:1,max:5})}</div></div>
 <div class="card"><h2>Paramètres fuel <small>DA40 D</small></h2><div class="grid">
- ${[['taxi','Taxi (USG)'],['cruise','Croisière (USG/h)'],['hold','Attente (USG/h)'],['approach','15 min / approche (USG)'],['finalRes','Réserve finale 45 min (USG)'],['usable','Utilisable (USG)'],['kg','kg par USG']].map(x=>F(x[1],'settings.fuel.'+x[0],{mode:'decimal'})).join('')}</div></div>
+ ${[['taxi','Taxi (USG)'],['cruise','Croisière (USG/h)'],['hold','Attente (USG/h)'],['approach','15 min / approche (USG)'],['finalRes','Réserve finale 45 min (USG)'],['printedRes','Réserve imprimée sur la feuille (USG)'],['usable','Utilisable (USG)'],['kg','kg par USG']].map(x=>F(x[1],'settings.fuel.'+x[0],{mode:'decimal'})).join('')}</div></div>
 <div class="card"><h2>Connexions <small>identifiants conservés sur cet appareil uniquement</small></h2>
  <div class="grid w">${F('Adresse du relais','conn.relay',{ph:'https://flight-folder-relay.xxx.workers.dev'})}${F('Clé du relais','conn.key',{type:'password'})}</div>
  <div class="grid w" style="margin-top:12px">${F('Aeroweb — identifiant','conn.awUser')}${F('Aeroweb — mot de passe','conn.awPass',{type:'password'})}${F('Extranet école — identifiant','conn.exUser')}${F('Extranet école — mot de passe','conn.exPass',{type:'password'})}</div>
@@ -320,7 +337,9 @@ function render(){const y=scrollY,i=STEPS.findIndex(t=>t[0]===tab);
  $('#main').innerHTML=V[tab]();
  $('#bar').innerHTML=tab==='set'?'<button class="btn pri" data-a="back">Retour au dossier</button>':`<button class="btn" data-a="prev" ${i<=0?'disabled style="opacity:.4"':''}>← Précédent</button>${i<STEPS.length-1?`<button class="btn pri" data-a="next">Suivant : ${STEPS[i+1][1]} →</button>`:'<button class="btn gold" data-a="share">Partager / GoodNotes</button>'}`;
  live();scrollTo(0,y);const on=document.querySelector('#nav button.on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'center',block:'nearest'})}
-function go(t){prevTab=tab==='set'?prevTab:tab;tab=t;render();scrollTo(0,0);if(t==='data'&&!task.relay)runData()}
+function go(t){const order=x=>{const i=STEPS.findIndex(q=>q[0]===x);return i<0?99:i},back=order(t)<order(tab),m=$('#main'),ld=$('#ld');
+ prevTab=tab==='set'?prevTab:tab;ld.classList.remove('go');void ld.offsetWidth;ld.classList.add('go');m.classList.remove('in','back');m.classList.add('out');
+ setTimeout(()=>{tab=t;render();scrollTo(0,0);m.classList.remove('out');m.classList.add('in');if(back)m.classList.add('back');setTimeout(()=>m.classList.remove('in','back'),700);if(t==='data'&&!task.relay)runData()},170)}
 function live(){const f=S.flight;$('#sub').textContent=[f.reg,f.dof?f.dof.split('-').reverse().join('/'):'',f.legs.map(l=>(l.dep||'????')+'→'+(l.dest||'????')).join(' · ')].filter(Boolean).join('  ·  ');
  const e=$('#fplmsg');if(e)e.textContent=fplMsg(cur());const fo=$('#fuelout');if(fo)fo.innerHTML=fuelHtml(cur());const mo=$('#mbout');if(mo)mo.innerHTML=mbHtml(cur())}
 
@@ -547,7 +566,7 @@ function drawFpl(T,l){const p=fplOf(l),B=(s,x0,x1,n,y)=>T.boxes(s,x0,x1,n,y,12),
 function drawFuel(T,l,n){const c=fuelCalc(l),P=S.settings.fuel;T.text('LEG '+n,{x:330,y:188,size:16,bold:true});if(!c)return;
  const M=(v,y)=>T.text(v==null?'':String(v),{x0:320,x1:377,y,size:10}),U=(v,y,b)=>T.text(fr(v),{x0:378,x1:435,y,size:10,bold:b});
  M(c.trip,286);U(c.B,286);U(c.C,312);M(l.fuel.altMode==='alt'?c.altMin:"15' hold",356);U(c.D,356);
- if(Math.abs(c.E-3)>1e-9){T.line(389,397,421,397);T.text(fr(c.E),{x:439,y:401,size:10,bold:true})}   // valeur imprimée 3 / 3,5 corrigée à la main
+ if(Math.abs(c.E-(+P.printedRes||0))>1e-9){T.line(389,397,421,397);T.text(fr(c.E),{x:439,y:401,size:10,bold:true})}   // valeur imprimée 3 / 3,5 corrigée à la main
  M(c.addMin,427);U(c.F,427);M(c.extraMin,464);U(c.G,464);
  M(c.Hm,502);U(c.H,502,true);M(c.Jm,528);U(c.J,528);M(c.Km,554);U(c.K,554,true);M(c.Lm,580);U(c.L,580,true);M(c.Mm,602);U(c.M,602);
  T.text(fr(c.Kkg),{x0:462,x1:516,y:549,size:11});T.text(fr(c.Lkg),{x0:462,x1:516,y:580,size:11})}
