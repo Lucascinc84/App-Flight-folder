@@ -134,7 +134,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='32';
+const KEY='ff-v2',APPV='33';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -285,7 +285,7 @@ ${awLists?`<div class="card"><h2>Dossier de vol Aeroweb <small>un seul pour tout
  <p class="note">${f.dossier&&f.dossier.pages?f.dossier.pages+' pages téléchargées, placées dans le PDF avant la page Weather.':'Aucun dossier téléchargé pour l\'instant.'} Options de base de ton compte Aeroweb, avec le domaine EUROC ajouté.</p></div>`:''}
 ${Object.keys(f.wx||{}).length?`<div class="card"><h2>METAR et TAF <small>${esc(f.wxTime||'')}</small></h2>${[...new Set(f.legs.flatMap(l=>ROLES.map(r=>l[r[0]]).filter(Boolean)))].map(c=>{const w=f.wx[c];return `<div class="check"><span style="width:60px;font-weight:700">${esc(c)}</span><span class="grow fplmsg" style="border:0;background:none;padding:0">${w&&(w.metar||w.taf)?esc([w.metar,w.taf].filter(Boolean).join('\n')).replace(/\n/g,'<br>'):'<span class="pill no">pas de METAR ni de TAF</span>'}</span></div>`}).join('')}</div>`:''}
 <div class="card"><h2>NOTAM <small>PIB route SOFIA, en anglais</small> <button class="btn sm" data-a="runnotam">Redemander</button></h2>
- ${(()=>{const P=pibParams(),n=f.notam;return `<p class="note" style="margin:0 0 10px">Route ${esc(P.route.join(' → ')||'?')} · dégagements ${esc(P.alt.join(', ')||'aucun')} · VFR · FL ${P.fl_lower} à ${P.fl_upper} · rayon ${P.radiusAD} NM · demi-largeur ${P.width} NM · durée ${P.duration.slice(0,2)} h</p>${n&&n.pages?`<div class="check"><span class="grow">${n.nb} NOTAM · PIB de ${n.pages} pages · ${esc(n.time||'')}${n.sup&&n.sup.length?'<small>SUP AIP cités : '+esc(n.sup.join(', '))+'</small>':''}</span><button class="btn sm" data-a="openpib">Lire</button></div>`:'<p class="note">Pas encore de PIB.</p>'}`})()}</div>
+ ${(()=>{const P=pibParams(),n=f.notam;return `<p class="note" style="margin:0 0 10px">Route ${esc(P.route.join(' → ')||'?')} · dégagements ${esc(P.alt.join(', ')||'aucun')} · VFR · FL ${P.fl_lower} à ${P.fl_upper} · rayon ${P.radiusAD} NM · demi-largeur ${P.width} NM · durée ${P.duration.slice(0,2)} h</p>${n&&n.pages?`<div class="check"><span class="grow">${n.nb} NOTAM · PIB de ${n.pages} pages${n.src==='app'?' (mis en page par l\'app)':''} · ${esc(n.time||'')}${n.sup&&n.sup.length?'<small>SUP AIP cités : '+esc(n.sup.join(', '))+'</small>':''}</span><button class="btn sm" data-a="openpib">Lire</button></div>`:'<p class="note">Pas encore de PIB.</p>'}`})()}</div>
 <div class="card"><h2>Cartes VAC <small>atlas VAC du SIA, cycle en vigueur</small> <button class="btn sm" data-a="runvac">Télécharger à nouveau</button></h2>
  ${flightIcaos().map(c=>{const v=(S.vac||{})[c];return `<div class="check"><span style="width:60px;font-weight:700">${esc(c)}</span><span class="grow">${v?`<small>${v.pages} pages · ${esc(v.cycle.replace(/_/g,' '))}</small><span class="row" style="gap:6px;margin-top:6px">${v.kinds.map((k,i)=>{const on=vacPages(c,altOnly(c)).includes(i);return `<button class="btn sm ${on?'on':''}" style="height:32px;padding:0 9px;${on?'':'opacity:.45'}" data-a="vacpg" data-icao="${esc(c)}" data-i="${i}">${i+1} · ${k}</button>`}).join('')}</span>`:'<span class="pill no">pas encore téléchargée</span>'}</span>${v?`<button class="btn sm" data-a="openvac" data-icao="${esc(c)}">Lire</button>`:''}<button class="btn sm" data-a="pickvac" data-icao="${esc(c)}">Importer</button></div>`}).join('')||'<p class="note">Saisis d\'abord les aérodromes à l\'étape Legs.</p>'}
  <p class="note">Par défaut : pages 1, 2 et 3 pour le départ et l'arrivée ; pages 1 et 2 pour les dégagements. Chaque pastille est une page de la VAC : allumée, elle va dans le dossier ; touche-la pour l'ajouter ou la retirer. « Importer » sert si le téléchargement échoue.</p></div>
@@ -616,20 +616,45 @@ function pibParams(){const f=S.flight,l=f.legs[0],ok=c=>/^[A-Z]{4}$/.test(c||'')
  const n=S.settings.notam||{},up=String(n.fl_upper||'115').padStart(3,'0');
  return{route,alt,valid_from:vf.toISOString().replace(/\.\d{3}Z$/,'Z'),duration:n.duration||'1200',traffic:'V',fl_lower:'000',fl_upper:up,width:String(n.width||15),radiusAD:String(n.radius||30)}}
 function pibIds(o,acc=[]){if(Array.isArray(o))o.forEach(x=>pibIds(x,acc));else if(o&&typeof o==='object'){if(o.id!=null&&(o.nof||o.series||o.qLine||o.itemE))acc.push(String(o.id));Object.values(o).forEach(v=>{if(v&&typeof v==='object')pibIds(v,acc)})}return[...new Set(acc)]}
+// PIB mis en page par l'app à partir des données de SOFIA (même contenu que le PDF du site : en-tête, puis NOTAM par aérodrome et en route)
+const PIBCAT={aerodromes_services:'AERODROMES AND SERVICES',aire_mouvement:'MOVEMENT AREA',aire_trafic:'APRON',balisage:'LIGHTING',aides_atter_instal_radionav_GNSS:'LANDING AIDS, RADIO NAVIGATION AND GNSS',procedures:'PROCEDURES',organisation_espace_services_circulation:'AIRSPACE ORGANISATION AND AIR TRAFFIC SERVICES',meteorologie_equipements:'METEOROLOGY',reglementation_espace_aerien:'AIRSPACE REGULATIONS AND RESTRICTIONS',avertissements_navigation:'NAVIGATION WARNINGS',obstacles:'OBSTACLES',autres_info:'OTHER INFORMATION',organisation_espace_procedures:'AIRSPACE ORGANISATION AND PROCEDURES',services_circulation_aerienne_VOLMET:'AIR TRAFFIC SERVICES AND VOLMET',installations_com_surveillance:'COMMUNICATION AND SURVEILLANCE FACILITIES',GNSS_installations_radionav:'GNSS AND RADIO NAVIGATION FACILITIES'};
+function pibList(o,acc=[]){if(Array.isArray(o))o.forEach(x=>pibList(x,acc));else if(o&&typeof o==='object'){if(o.nof&&o.id!=null)acc.push(o);else Object.values(o).forEach(v=>{if(v&&typeof v==='object')pibList(v,acc)})}return acc}
+async function pibPdf(pib,P){const{PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.create(),F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
+ const W=595.28,H=841.89,M=40;let pg,y;const np=()=>{pg=doc.addPage([W,H]);y=H-M};np();
+ const line=(t,o={})=>{const f=o.b?B:F,sz=o.s||8.5,lh=sz*1.3,mw=W-2*M-(o.x||0);clean(t).split('\n').forEach(par=>{let cur='';const out=[];par.split(' ').forEach(w=>{const tt=cur?cur+' '+w:w;if(f.widthOfTextAtSize(tt,sz)>mw&&cur){out.push(cur);cur=w}else cur=tt});out.push(cur);
+   out.forEach(l=>{if(y-lh<M){np()}y-=lh;pg.drawText(l,{x:M+(o.x||0),y,size:sz,font:f,color:rgb(0,0,0)})})})};
+ const gap=h=>{y-=h;if(y<M+20)np()},rule=()=>{gap(4);pg.drawLine({start:{x:M,y},end:{x:W-M,y},thickness:.6,color:rgb(0,0,0)});gap(4)};
+ const fmt=d=>String(d||'').replace('T',' ').slice(0,16).replace(/-/g,'-');
+ line('ROUTE PIB',{b:1,s:14});gap(4);
+ [['Date and Time of issue (UTC)',fmt(pib.issued)],['Departure date and time (UTC)',fmt(pib.validFrom)],['Duration',pib.duration],['Flight rules','VFR'],['Departure',P.route[0]],['Destination',P.route[P.route.length-1]],['Lower limit (FL) / Upper limit (FL)',pib.lowerFl+' / '+pib.upperFl],['Radius (in NM)',pib.radius],['Alternates',P.alt.join(', ')||'-'],['Half-width (in NM)',P.width],['Number of NOTAM',pib.nbNotams]].forEach(([k,v])=>{line(k+' : '+v,{s:9})});
+ rule();
+ const nt=n=>{gap(3);line(`${n.nof}-${n.series}${String(n.number).padStart(4,'0')}/${n.year}`,{b:1,s:8.5});line(`FROM: ${n.startValidityFormat||fmt(n.startValidity)} TO: ${n.endValidityFormat||fmt(n.endValidity)}${n.estimation?' EST':''}`,{s:8});
+   if(n.itemD)line('D) '+n.itemD,{s:8});line('A) '+n.itemA,{s:8});const q=n.qLine||{};line(`Q) ${q.fir} / Q${q.code23}${q.code45} / ${q.traffic} / ${q.purpose} / ${q.scope} / ${String(q.lower).padStart(3,'0')}/${String(q.upper).padStart(3,'0')} / ${n.coordinates}${String(n.radius).padStart(3,'0')}`,{s:8});
+   line('E) '+(n.itemE||''),{s:8});if(n.itemF)line('F) '+n.itemF+(n.itemG?'   G) '+n.itemG:''),{s:8})};
+ const ad=(title,a)=>{if(!a||!a.code)return;gap(6);line(title,{b:1,s:10});line(a.code+' '+(a.name||''),{b:1,s:9});let any=false;
+   Object.keys(PIBCAT).forEach(k=>{const L=pibList(a[k]||[]);if(!L.length)return;any=true;gap(3);line(PIBCAT[k],{b:1,s:8.5});L.forEach(nt)});if(!any)line('NIL',{s:8});rule()};
+ const L=pib.listnotams||{};ad('DEPARTURE AERODROME',L.ADDep);ad('DESTINATION AERODROME',L.ADDes);(L.ADDeg||[]).forEach(a=>ad('ALTERNATE AERODROME',a));(L.ADSur||[]).forEach(a=>ad('EN-ROUTE AERODROME',a));
+ gap(6);line('EN-ROUTE',{b:1,s:10});const fir=L.FIR||{};let anyF=false;Object.keys(fir).forEach(k=>{const LL=pibList(fir[k]);if(!LL.length)return;anyF=true;gap(3);line(PIBCAT[k]||k.toUpperCase(),{b:1,s:8.5});LL.forEach(nt)});if(!anyF)line('NIL',{s:8});
+ const oth=pibList(L.Other||[]);if(oth.length){rule();line('OTHER',{b:1,s:10});oth.forEach(nt)}
+ const n=doc.getPageCount();doc.getPages().forEach((p2,i)=>p2.drawText(`SOFIA-Briefing PIB ${pib.pibUid||''} - page ${i+1}/${n}`,{x:M,y:20,size:7,font:F,color:rgb(.3,.3,.3)}));
+ return doc.save()}
 async function fetchNotam(set){const P=pibParams();if(P.route.length<2){set('notam','ko','départ ou arrivée du leg 1 manquant');return}
  set('notam','run','SOFIA : demande du PIB route '+P.route.join(' → ')+'…');const uuid=sofiaUuid(),SOF=SO+'/sofia',ref=SO+'/sofia/pages/prepavol.html';
  await relay(ref);await relay(SOF,{body:qenc({':operation':'postlanguage','_charset_':'UTF-8',lang:'en'}),referer:ref}).catch(()=>{});
  const req={':operation':'postNarrowRoutePibRequest',valid_from:P.valid_from,duration:P.duration,traffic:P.traffic,fl_lower:P.fl_lower,fl_upper:P.fl_upper,width:P.width,radiusAD:P.radiusAD,route:P.route,alt:P.alt,uuid,isFromSofia:'true'};
- const r=await relay(SOF,{body:qenc(req),referer:ref}),txt=await r.text();captured.sofia_pib_requete=qenc(req);captured.sofia_pib_reponse=txt.slice(0,400000);
+ const r=await relay(SOF,{body:qenc(req),referer:ref,accept:'application/json, text/javascript, */*; q=0.01'}),txt=await r.text();captured.sofia_pib_requete=qenc(req);captured.sofia_pib_reponse=txt.slice(0,400000);
  let pib=null;try{const j=JSON.parse(txt);pib=JSON.parse(j['status.message'])}catch(x){}
+ if(!pib){const m=/<div id="Message">([\s\S]*?)<\/div>/.exec(txt);if(m){const ta=document.createElement('textarea');ta.innerHTML=m[1];try{pib=JSON.parse(ta.value)}catch(x){}}}   // le site répond parfois par une page HTML qui contient le PIB
  if(!pib){set('notam','ko','SOFIA n\'a pas renvoyé de PIB (statut '+r.status+') : envoie le fichier de mise au point');return}
  const ids=pibIds(pib),nb=pib.nbNotams!=null?pib.nbNotams:ids.length;set('notam','run',nb+' NOTAM reçus, création du PDF…');
+ let b=new ArrayBuffer(0);try{
  const pdfReq={':operation':'NarrowRoutePibPdf',selected:ids,adep:P.route[0],ades:P.route[P.route.length-1],alt:P.alt,waypoints:[],radius:P.radiusAD,corridor:P.width,fl_lower:P.fl_lower,fl_upper:P.fl_upper,title:'prepa_roadnotam',duration:P.duration,validFrom:P.valid_from,uuid,isFromSofia:'true',isFlightRecord:'false'};
  await relay(SO+'/content/sofia/NarrowRoutePibPdf',{body:qenc(pdfReq),referer:ref});
- const g=await relay(SO+'/content/sofia/NarrowRoutePibPdf?'+qenc({':operation':'NarrowRoutePibPdf',uuid,isFromSofia:'true'}),{referer:ref}),b=await g.bytes(),u=new Uint8Array(b);
- if(String.fromCharCode(u[0],u[1],u[2],u[3])!=='%PDF'){captured.sofia_pib_pdf_reponse=new TextDecoder().decode(u.slice(0,8000));set('notam','ko',nb+' NOTAM reçus mais pas de PDF : envoie le fichier de mise au point');return}
- const doc=await PDFLib.PDFDocument.load(b,{ignoreEncryption:true});await fput('pibpdf',b);
- S.flight.notam={nb,pages:doc.getPageCount(),route:P.route.join('-'),alt:P.alt,time:new Date().toISOString().slice(11,16)+' UTC',sup:[...new Set((txt.match(/SUP\s*AIP\s*\d{1,3}\s*\/\s*\d{2}/gi)||[]).map(x=>x.replace(/\s+/g,' ').toUpperCase()))]};save();
+ const g=await relay(SO+'/content/sofia/NarrowRoutePibPdf?'+qenc({':operation':'NarrowRoutePibPdf',uuid,isFromSofia:'true'}),{referer:ref});b=await g.bytes()}catch(x){captured.sofia_pib_pdf_reponse='ERREUR '+x.message}
+ const u=new Uint8Array(b.byteLength?b:new ArrayBuffer(4));
+ let pdf=b,src='SOFIA';if(String.fromCharCode(u[0],u[1],u[2],u[3])!=='%PDF'){captured.sofia_pib_pdf_reponse=new TextDecoder().decode(u.slice(0,8000));pdf=await pibPdf(pib,P);src='app'}
+ const doc=await PDFLib.PDFDocument.load(pdf,{ignoreEncryption:true});await fput('pibpdf',pdf);
+ S.flight.notam={nb,src,pages:doc.getPageCount(),route:P.route.join('-'),alt:P.alt,time:new Date().toISOString().slice(11,16)+' UTC',sup:[...new Set((JSON.stringify(pib).match(/(?:SUP\s*AIP|AIP\s*SUP)\s*(?:N[O°]?\.?\s*)?\d{1,3}\s*\/\s*\d{2,4}/gi)||[]).map(x=>'SUP AIP '+x.match(/\d{1,3}\s*\/\s*\d{2,4}/)[0].replace(/\s/g,'')))]};save();
  set('notam','ok',`${nb} NOTAM, PIB de ${S.flight.notam.pages} pages (${P.route.join(' → ')}, ${P.alt.length} dégagements)`)}
 async function runNotam(){const set=(k,s2,m)=>{task[k]={s:s2,m};if(tab==='data')render()};try{await fetchNotam(set)}catch(x){set('notam','ko',x.message)}}
 function loadJs(src){return new Promise((ok,ko)=>{if(window.JSZip)return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>ko(new Error('fichier jszip.min.js absent du dépôt GitHub'));document.head.appendChild(e)})}
@@ -656,7 +681,7 @@ function dl(blob,name){const u=URL.createObjectURL(blob),l=document.createElemen
 const jars={};
 async function relay(url,o={}){const c=S.conn;if(!c.relay||!c.key)throw new Error('relais non configuré');
  const host=new URL(url).host,h={'X-Relay-Key':c.key};if(jars[host])h['X-Relay-Cookie']=Object.entries(jars[host]).map(([k,v])=>k+'='+v).join('; ');
- if(o.body){h['X-Relay-Content-Type']=o.type||'application/x-www-form-urlencoded'}if(o.referer)h['X-Relay-Referer']=o.referer;
+ if(o.body){h['X-Relay-Content-Type']=o.type||'application/x-www-form-urlencoded'}if(o.referer)h['X-Relay-Referer']=o.referer;if(o.accept)h['X-Relay-Accept']=o.accept;
  const r=await fetch(c.relay.replace(/\/+$/,'')+'/?u='+encodeURIComponent(url),{method:o.body?'POST':'GET',headers:h,body:o.body});
  const sc=r.headers.get('X-Relay-Set-Cookie');if(sc){jars[host]=jars[host]||{};JSON.parse(sc).forEach(kv=>{const i=kv.indexOf('=');jars[host][kv.slice(0,i)]=kv.slice(i+1)})}
  const status=+(r.headers.get('X-Relay-Status')||r.status),loc=r.headers.get('X-Relay-Location');
