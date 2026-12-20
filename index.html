@@ -103,10 +103,39 @@ table.t input{height:42px}
 .btn.sm{height:38px}
 .check>input:not([type=checkbox]){height:42px}
 .seg button{height:40px}
+
+/* ----- écran d'accueil ----- */
+#home{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:var(--bg);overflow:hidden;transition:opacity .7s ease,visibility .7s}
+#home.out{opacity:0;visibility:hidden}
+#home .hbg{position:absolute;inset:0;background:radial-gradient(900px 600px at 50% 20%,#17304a 0,#0b1220 55%,var(--bg) 100%) center/cover no-repeat;opacity:0;transform:scale(1.07);transition:opacity 1.6s ease,transform 9s ease-out}
+#home.in .hbg{opacity:1;transform:scale(1)}
+#home .hshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,11,17,.15) 0,rgba(8,11,17,.35) 35%,rgba(8,11,17,.82) 68%,var(--bg) 100%)}
+#home .hin{position:relative;width:100%;max-width:620px;padding:0 24px calc(48px + env(safe-area-inset-bottom));text-align:center}
+#home .hin>*{opacity:0;transform:translateY(18px);transition:opacity .9s ease,transform .9s ease}
+#home.in .hin>*{opacity:1;transform:none}
+#home.in .hin>*:nth-child(2){transition-delay:.15s}#home.in .hin>*:nth-child(3){transition-delay:.3s}#home.in .hin>*:nth-child(4){transition-delay:.45s}#home.in .hin>*:nth-child(5){transition-delay:.6s}
+#home .hlogo svg{width:96px;height:96px;filter:drop-shadow(0 8px 30px rgba(0,0,0,.6))}
+#home h1{margin:6px 0 2px;font-size:44px;letter-spacing:.06em;font-weight:800;color:#fff}#home h1 b{color:var(--acc)}
+#home .hsub{margin:0 0 30px;color:#c9d3e3;font-size:16px;letter-spacing:.02em}
+#home .modes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#home .mode{position:relative;border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:22px 16px;background:rgba(17,23,34,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;text-align:left;cursor:pointer;transition:transform .2s,border-color .2s,background .2s;font:inherit}
+#home .mode:not(:disabled):active{transform:scale(.98)}#home .mode:not(:disabled){border-color:rgba(61,214,198,.55);box-shadow:0 0 0 4px rgba(61,214,198,.08)}
+#home .mode .mt{display:block;font-size:30px;font-weight:800;letter-spacing:.04em}#home .mode .ms{display:block;color:#c9d3e3;font-size:14px;margin-top:2px}
+#home .mode:disabled{opacity:.45;cursor:default}#home .mode .tag{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.12);color:#dfe6f1}
+#home .hpic{margin-top:22px;background:none;border:0;color:#c9d3e3;font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px}
+.brand{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="home"><div class="hbg" id="hbg"></div><div class="hshade"></div><div class="hin">
+ <div class="hlogo" id="hlogo"></div>
+ <h1>BRIEF<b>42</b></h1>
+ <p class="hsub">Dossier de vol · Cannes Aviation Academy</p>
+ <div class="modes"><button class="mode" data-a="mode_vfr"><span class="mt">VFR</span><span class="ms">Flight Planning Folder</span></button><button class="mode" disabled><span class="tag">Bientôt</span><span class="mt">IFR</span><span class="ms">En préparation</span></button></div>
+ <div><button class="hpic" data-a="homebg">Changer l'image de fond</button><button class="hpic" data-a="homebgdel" id="hbgdel" hidden>Image par défaut</button></div>
+</div></div>
+<input type="file" id="f_homebg" accept="image/*" hidden>
 <div id="ld"></div>
 <header>
   <div class="top"><div class="brand"><svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><polygon points="270,196 492,214 500,222 499,236 492,240 270,252" fill="#f4f6fa"/><polygon points="242,196 20,214 12,222 13,236 20,240 242,252" fill="#f4f6fa"/><polygon points="496,214 504,218 504,238 497,240" fill="#c9d1de"/><polygon points="286,240 484,233 484,238 286,250" fill="#d5dbe6"/><polygon points="329,170 332,158 348,158 351,170 352,246 347,266 333,266 328,246" fill="#e9edf3"/><polygon points="335,150 345,150 347,158 333,158" fill="#aeb8c8"/><polygon points="300,153 380,153 380,156 300,156" fill="#8793a6"/><polygon points="16,214 8,218 8,238 15,240" fill="#c9d1de"/><polygon points="226,240 28,233 28,238 226,250" fill="#d5dbe6"/><polygon points="161,170 164,158 180,158 183,170 184,246 179,266 165,266 160,246" fill="#e9edf3"/><polygon points="167,150 177,150 179,158 165,158" fill="#aeb8c8"/><polygon points="132,153 212,153 212,156 132,156" fill="#8793a6"/><polygon points="256,62 265,74 271,104 276,150 277,236 271,300 264,380 261,446 256,458 251,446 248,380 241,300 235,236 236,150 241,104 247,74" fill="#ffffff"/><polygon points="243,126 269,126 273,186 271,214 241,214 239,186" fill="#1b2230"/><polygon points="254.8,126 257.2,126 257.2,214 254.8,214" fill="#ffffff"/><polygon points="245,160 267,160 267,163 245,163" fill="#ffffff"/><polygon points="184,424 328,424 332,430 330,446 182,446 180,430" fill="#f4f6fa"/><polygon points="186,440 326,440 326,444 186,444" fill="#d5dbe6"/><polygon points="253,400 259,400 259,452 253,452" fill="#dfe4ec"/></svg><h1>BRIEF<b>42</b> <small id="appv" style="font-weight:400;font-size:11px;color:var(--mut);letter-spacing:0"></small></h1></div><div class="sub" id="sub"></div>
@@ -123,6 +152,7 @@ table.t input{height:42px}
 <input type="file" id="f_mbx" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
 <input type="file" id="f_perft" accept="application/pdf" hidden>
 <input type="file" id="f_perfm" accept=".json,application/json" hidden>
+<input type="file" id="f_tpl" accept="application/pdf" hidden>
 <input type="file" id="f_mbimg" accept="image/*" hidden>
 <input type="file" id="f_vac" accept="application/pdf" hidden>
 <input type="file" id="f_backup" accept="application/json" hidden>
@@ -136,7 +166,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='45';
+const KEY='ff-v2',APPV='47';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['perf','Performances'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -146,14 +176,15 @@ const SAFETY=[['FIRST-AID KIT','Y'],['SUPPLEMENTAL OXYGEN','N'],['HAND FIRE EXTI
 const FOURR=['Reglementary','Rentable','Realisable','Reasonable'];
 // Tableau « équipements avions » de l'école (codes 10a / 10b, renforcement GNSS, PBN)
 function ac(model,icao,a,b,gnss,pbn){return{model,icao,eq10a:a,eq10b:b,gnss,pbn,colour:''}}
-const MB_LIST={'F-GUVQ':[802,1934.09],'F-GUVN':[805.2,1935.64],'F-HDAI':[839,2047.14],'F-HDAZ':[834,2033.71],'F-HBOX':[840.5,2052.08],'F-HEAR':[805.3,1943.10],'F-HOVE':[846,2053.81],'F-GZMP':[849,2078.825]};
+const MB_LIST={'F-HCAN':[1263.5,3064.75],'F-HCAC':[1316.5,3172.4],'F-HBCD':[1324.5,3206.9],'F-HURI':[1471,3539.1],'F-HASN':[1452,3501.08],'F-HUNI':[1482.5,3578.31],'F-HSTR':[925.5,2257],'F-GUVQ':[802,1934.09],'F-GUVN':[805.2,1935.64],'F-HDAI':[839,2047.14],'F-HDAZ':[834,2033.71],'F-HBOX':[840.5,2052.08],'F-HEAR':[805.3,1943.10],'F-HOVE':[846,2053.81],'F-GZMP':[849,2078.825]};
 const MB0={armFront:2.30,armRear:3.25,armBag:3.65,armFuel:2.63,maxMass:1150,maxBag:30,fwdLow:2.40,fwdBreak:980,fwdHigh:2.465,aft:2.59};
 const FLEET={
  'F-HEAR':ac('DA-40 GNS','DA40','SGY','B1','ABAS',''),'F-GUVN':ac('DA-40 GNS','DA40','SGY','B1','ABAS',''),'F-GUVQ':ac('DA-40 GNS','DA40','SGY','B1','ABAS',''),
  'F-HDAI':ac('DA-40 G1000','DA40','SDFGRY','S','ABAS','A1B2C2D2S1'),'F-HOVE':ac('DA-40 G1000','DA40','SDFGRY','S','ABAS','A1B2C2D2S1'),'F-GZMP':ac('DA-40 G1000','DA40','SDFGRY','S','ABAS','A1B2C2D2S1'),
  'F-HBOX':ac('DA-40 G1000W','DA40','SBDGRY','S','SBAS','A1B2C2D2S1'),'F-HDAZ':ac('DA-40 G1000W','DA40','SBDFGRY','S','SBAS','A1B2C2D2S1'),
  'F-HCAN':ac('DA-42','DA42','SDGRY','S','ABAS','A1B2C2D2S1'),'F-HCAC':ac('DA-42W','DA42','SBDFGRY','S','SBAS','A1B2C2D2S1'),'F-HBCD':ac('DA-42W','DA42','SBDFGRY','S','SBAS','A1B2C2D2S1'),
- 'F-HURI':ac('DA-42NG','DA42','SBDFGRY','B1','SBAS','A1B2C2D2S1'),'F-HUNI':ac('DA-42NG','DA42','SBDGRY','B1','SBAS','A1B2C2D2S1')};
+ 'F-HURI':ac('DA-42NG','DA42','SBDFGRY','B1','SBAS','A1B2C2D2S1'),'F-HUNI':ac('DA-42NG','DA42','SBDGRY','B1','SBAS','A1B2C2D2S1'),
+ 'F-HASN':ac('DA-42NG','DA42','','','',''),'F-HSTR':ac('DA-40 NG','DA40','','','','')};
 
 function newLeg(){return{dep:'',toalt:'',dest:'',alt1:'',alt2:'',ppr:{},boarding:'',eobt:'',ctot:'',fob:'',fplTime:'',speed:'',level:'VFR',route:'',eet:'',fuel:{trip:'',altMode:'hold',altMin:'',addMin:'',extraMin:''},mb:{front:'',rear:'',bag:''}}}
 function newFlight(){const f={dof:new Date().toISOString().slice(0,10),crew:'2',pax:'0',reg:'',pic:'',deicing:'',bulletin:'',mel:'',legs:[newLeg()],cur:0,wx:{},acdocs:{},pdocs:{},pnotes:{},imsafe:{},safety:{},r4:{},decision:'',decisionTxt:''};SAFETY.forEach((s,i)=>f.safety[i]=s[1]);return f}
@@ -161,10 +192,29 @@ function defaults(){return{settings:{filedBy:'',phone:'',operator:'CANNESAVIATIO
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.flight)S=defaults();
 const FUEL0={taxi:0.5,cruise:5.2,hold:3.5,approach:1.5,finalRes:4,printedRes:4,usable:28,kg:3};
-if(!S.settings.fuel)S.settings.fuel=Object.assign({},FUEL0);if(!S.settings.fuelFix4){if(S.settings.fuel.finalRes===4.5)S.settings.fuel.finalRes=4;S.settings.fuelFix4=1}if(S.settings.fuel.printedRes==null)S.settings.fuel.printedRes=4;if(!S.conn)S.conn={relay:'',key:'',awUser:'',awPass:'',exUser:'',exPass:''};
-if(!S.settings.mb)S.settings.mb=Object.assign({},MB0);Object.keys(MB_LIST).forEach(r=>{const a=S.aircraft[r];if(a&&a.mass==null){a.mass=MB_LIST[r][0];a.moment=MB_LIST[r][1]}});
+// ===== types d'avions : fuel (feuille Part-CAT), masse et centrage (Excel de l'école), Vr / Vref (SOP) =====
+const TYPES={
+ DA40D:{label:'DA40 D',fuel:FUEL0,fuelTpl:'fuel',mbTpl:'mb',xls:'mbxlsx',perf:true},
+ DA40NG:{label:'DA40 NG',fuel:{taxi:0.5,cruise:5.2,hold:3.5,approach:1.5,finalRes:4,printedRes:4,usable:39,kg:3},fuelTpl:'fuel',mbTpl:'mb_DA40NG',xls:'mbxlsx_DA40NG',perf:true,
+  mtom:1310,mlm:1280,mzfm:1265,poly:[[2.40,940],[2.40,1080],[2.469,1310],[2.53,1310],[2.53,940]],ax:[2.38,2.56,900,1360],
+  rows:[['front','Front seats',2.30],['rear','Rear seats',3.25],['cabin','Cockpit baggage',3.89],['ext','Extended baggage',4.54]],bag:[['cabin',45],['ext',18]],bagTot:45,
+  vr:m=>m<=940?56:m<=1100?61:67,vref:m=>m<=940?66:m<=1100?76:77},
+ DA42D:{label:'DA42 D',twin:1,fuel:{taxi:1,cruise:10.5,hold:7.5,approach:3,finalRes:8,printedRes:8,usable:50,usableAux:76.4,kg:3},fuelTpl:'fuel42',mbTpl:'mb_DA42D',xls:'mbxlsx_DA42D',perf:false,
+  mtom:1785,mlm:1700,mzfm:1650,poly:[[2.35,1250],[2.35,1468],[2.40,1785],[2.49,1785],[2.49,1600],[2.42,1250]],ax:[2.33,2.51,1200,1850],
+  rows:[['front','Front seats',2.30],['rear','Rear seats',3.25],['nose','Nose baggage',0.60],['deice','De-icing fluid',1.00],['cabin','Cabin baggage',3.89],['ext','Extension baggage',4.54]],bag:[['nose',30],['cabin',45],['ext',18]],bagTot:45,
+  vr:m=>72,vref:m=>76},
+ DA42NG:{label:'DA42 NG',twin:1,fuel:{taxi:1,cruise:13,hold:8.8,approach:3.25,finalRes:10,printedRes:10,usable:50,usableAux:76.4,kg:3},fuelTpl:'fuel42',mbTpl:'mb_DA42NG',xls:'mbxlsx_DA42NG',perf:false,
+  mtom:1999,mlm:1999,mzfm:1835,poly:[[2.35,1450],[2.35,1468],[2.434,1999],[2.48,1999],[2.48,1700],[2.454,1450]],ax:[2.33,2.50,1400,2050],
+  rows:[['front','Front seats',2.30],['rear','Rear seats',3.25],['nose','Nose baggage',0.60],['deice','De-icing fluid',1.00],['cabin','Cabin baggage',3.89],['ext','Baggage extension',4.54]],bag:[['nose',30],['cabin',45],['ext',18]],bagTot:45,
+  vr:m=>76,vref:m=>m<=1900?84:86}};
+const TYPE_OF=a=>a?(a.type&&TYPES[a.type]?a.type:/42\s*-?NG/i.test(a.model||'')?'DA42NG':/42/.test((a.model||'')+(a.icao||''))?'DA42D':/40\s*-?NG/i.test(a.model||'')?'DA40NG':'DA40D'):'DA40D';
+const acType=()=>TYPE_OF(plane()),TD=()=>TYPES[acType()];
+// paramètres fuel du type de l'avion choisi (modifiables dans Réglages) ; utilisable 76,4 USG si l'avion a les réservoirs AUX
+function FP(t){t=t||acType();const st=S.settings.fuelT=S.settings.fuelT||{};if(!st[t])st[t]=Object.assign({},TYPES[t].fuel);const P=Object.assign({},st[t]);const a=plane();if(TYPES[t].twin&&a&&a.aux)P.usable=TYPES[t].fuel.usableAux;return P}
+if(!S.settings.fuel)S.settings.fuel=Object.assign({},FUEL0);S.settings.fuelT=S.settings.fuelT||{};if(!S.settings.fuelT.DA40D)S.settings.fuelT.DA40D=S.settings.fuel;if(!S.settings.fuelFix4){if(S.settings.fuel.finalRes===4.5)S.settings.fuel.finalRes=4;S.settings.fuelFix4=1}if(S.settings.fuel.printedRes==null)S.settings.fuel.printedRes=4;if(!S.conn)S.conn={relay:'',key:'',awUser:'',awPass:'',exUser:'',exPass:''};
+if(!S.settings.mb)S.settings.mb=Object.assign({},MB0);Object.keys(FLEET).forEach(r=>{if(!S.aircraft[r])S.aircraft[r]=JSON.parse(JSON.stringify(FLEET[r]))});Object.keys(MB_LIST).forEach(r=>{const a=S.aircraft[r];if(a&&a.mass==null){a.mass=MB_LIST[r][0];a.moment=MB_LIST[r][1]}});
 if(!S.flight.wx)S.flight.wx={};
-S.flight.legs.forEach(l=>{if(!l.mb)l.mb={front:'',rear:'',bag:''};if(!l.fuel)l.fuel={trip:'',altMode:'hold',altMin:'',addMin:'',extraMin:''}});
+S.flight.legs.forEach(l=>{if(!l.mb)l.mb={front:'',rear:'',bag:''};if(l.mb.cabin==null)l.mb.cabin=l.mb.bag;if(!l.fuel)l.fuel={trip:'',altMode:'hold',altMin:'',addMin:'',extraMin:''}});
 let tab='init',prevTab='init';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -174,7 +224,7 @@ async function fput(k,v){const db=await DB;return new Promise((res,rej)=>{const 
 async function fdel(k){const db=await DB;return new Promise((res,rej)=>{const t=db.transaction('files','readwrite');t.objectStore('files').delete(k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 async function fget(k){const db=await DB;return new Promise((res,rej)=>{const r=db.transaction('files').objectStore('files').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 let have={folder:false,fpl:false,fuel:false};
-async function refreshHave(){try{have.folder=!!(await fget('folder'));have.fpl=!!(await fget('fpl'));have.fuel=!!(await fget('fuel'));have.mb=!!(await fget('mb'));have.mbx=!!(await fget('mbxlsx'));have.perft=!!(await fget('perftpl'));have.perfm=!!(await perfModel());await vacRetext().catch(()=>{});await adFillAll(false).catch(()=>{});for(const c of Object.keys(S.vac||{})){const t=await fget('vactxt_'+c).catch(()=>null);if(t)S.vac[c].kinds=vacKinds(JSON.parse(t))}have.mbimg={};for(let i=0;i<S.flight.legs.length;i++)have.mbimg[i]=!!(await fget('mbimg'+i))}catch(e){}}
+async function refreshHave(){try{have.folder=!!(await fget('folder'));have.fpl=!!(await fget('fpl'));have.fuel=!!(await fget('fuel'));have.mb=!!(await fget('mb'));have.mbx=!!(await fget('mbxlsx'));have.mbxlsx=have.mbx;for(const k of ['fuel42','mb_DA40NG','mb_DA42D','mb_DA42NG','mbxlsx_DA40NG','mbxlsx_DA42D','mbxlsx_DA42NG'])have[k]=!!(await fget(k));have.perft=!!(await fget('perftpl'));have.perfm=!!(await perfModel());await vacRetext().catch(()=>{});await adFillAll(false).catch(()=>{});for(const c of Object.keys(S.vac||{})){const t=await fget('vactxt_'+c).catch(()=>null);if(t)S.vac[c].kinds=vacKinds(JSON.parse(t))}have.mbimg={};for(let i=0;i<S.flight.legs.length;i++)have.mbimg[i]=!!(await fget('mbimg'+i))}catch(e){}}
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -194,18 +244,29 @@ const num=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return i
 const r1=x=>Math.round(x*10+1e-9)/10;
 const fr=(n,d)=>n==null?'':n.toFixed(d==null?1:d).replace('.',',');
 // Part-CAT fuel planning : chaque ligne arrondie à 0,1 USG puis additionnée, comme sur la feuille de l'école
-function fuelCalc(l){const P=S.settings.fuel,f=l.fuel||{},trip=num(f.trip);if(trip==null)return null;
+function fuelCalc(l){const P=FP(),f=l.fuel||{},trip=num(f.trip);if(trip==null)return null;
  const A=r1(P.taxi),B=r1(trip/60*P.cruise),C=r1(.05*trip/60*P.cruise);
  const altMin=f.altMode==='alt'?(num(f.altMin)||0):15,D=r1(f.altMode==='alt'?altMin/60*P.cruise:P.approach);
  const E=r1(P.finalRes),F=r1((num(f.addMin)||0)/60*P.cruise),G=r1((num(f.extraMin)||0)/60*P.cruise);
  const H=r1(A+B+C+D+E+F+G),K=num(l.fob),J=K==null?null:r1(K-H),L=r1(A+B+G),M=K==null?null:r1(K-D-E-L);
  const m=(x,r)=>x==null?null:Math.round(x/r*60),Hm=m(H,P.cruise),Jm=m(J,P.cruise);
  return{A,B,C,D,E,F,G,H,J,K,L,M,trip,altMin,addMin:num(f.addMin)||0,extraMin:num(f.extraMin)||0,Hm,Jm,Km:K==null?null:Hm+Jm,Lm:Math.round(trip+(num(f.extraMin)||0)+P.taxi/P.cruise*60),Mm:m(M,P.hold),Kkg:K==null?null:K*P.kg,Lkg:(P.taxi+(trip+(num(f.extraMin)||0))/60*P.cruise)*P.kg}}
-function fuelAlerts(l){const c=fuelCalc(l),P=S.settings.fuel,a=[];if(!c)return a;if(c.K==null)a.push('FOB non renseigné');else{if(c.K<c.H-1e-9)a.push(`FOB ${fr(c.K)} USG inférieur au minimum requis ${fr(c.H)} USG`);if(c.K>P.usable+1e-9)a.push(`FOB ${fr(c.K)} USG supérieur au carburant utilisable ${P.usable} USG`)}return a}
+function fuelAlerts(l){const c=fuelCalc(l),P=FP(),a=[];if(!c)return a;if(c.K==null)a.push('FOB non renseigné');else{if(c.K<c.H-1e-9)a.push(`FOB ${fr(c.K)} USG inférieur au minimum requis ${fr(c.H)} USG`);if(c.K>P.usable+1e-9)a.push(`FOB ${fr(c.K)} USG supérieur au carburant utilisable ${P.usable} USG`)}return a}
 function fwdLimit(m){const P=S.settings.mb;return m<=P.fwdBreak?P.fwdLow:P.fwdLow+(m-P.fwdBreak)/(P.maxMass-P.fwdBreak)*(P.fwdHigh-P.fwdLow)}
 // Vr / Vref : tableau des SOP DA40 D (masse au décollage pour Vr, masse à l'atterrissage pour Vref)
-const vr=m=>m<=1000?55:m<=1092?57:59,vref=m=>m<=1000?63:m<=1092?67:71;
-function mbCalc(l){const P=S.settings.mb,a=plane(),c=fuelCalc(l);if(!a||a.mass==null||!c||c.K==null||num(l.mb.front)==null)return null;
+const vr=m=>{const D=TD();return D.vr?D.vr(m):m<=1000?55:m<=1092?57:59},vref=m=>{const D=TD();return D.vref?D.vref(m):m<=1000?63:m<=1092?67:71};
+function inPoly(x,y,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if(((yi>y)!==(yj>y))&&x<(xj-xi)*(y-yi)/(yj-yi)+xi-1e-9)c=!c}if(!c){for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j],dx=xj-xi,dy=(yj-yi)/1000,t=Math.max(0,Math.min(1,((x-xi)*dx+(y-yi)/1000*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(xi+t*dx-x,(yi/1000+t*dy)-y/1000)<1e-5)return true}}return c}
+function mbCalc2(l,T,D){const a=plane(),c=fuelCalc(l);if(!a||a.mass==null||!c||c.K==null||num(l.mb.front)==null)return null;const P=FP(),g=k=>num(l.mb[k])||0;
+ const rows=[['Empty mass',+a.mass,a.moment/a.mass,+a.moment,'empty']];D.rows.forEach(([k,lab,arm])=>{const v=k==='deice'?(num(S.flight.deicing)||0)*1.1:g(k);rows.push([lab,v,arm,v*arm,k])});
+ const zfm=rows.reduce((t,r)=>t+r[1],0),zfmo=rows.reduce((t,r)=>t+r[3],0),fk=c.Kkg;let fuel=[];
+ if(D.twin){const mainMax=50*P.kg,main=Math.min(fk,mainMax),aux=Math.max(0,fk-mainMax);fuel=[['Take-off fuel MAIN',main,2.63,main*2.63,'fuelMain'],['Take-off fuel AUX',aux,3.20,aux*3.20,'fuelAux']]}else fuel=[['Take-off fuel',fk,2.63,fk*2.63,'fuel']];
+ const tom=zfm+fuel.reduce((t,r)=>t+r[1],0),tomo=zfmo+fuel.reduce((t,r)=>t+r[3],0),burn=c.Lkg,lm=tom-burn,lmo=tomo-burn*2.63,tocg=tomo/tom,lcg=lmo/lm,zfcg=zfmo/zfm,al=[];
+ if(tom>D.mtom+1e-9)al.push(`Masse au décollage ${fr(tom)} kg supérieure à ${D.mtom} kg`);if(lm>D.mlm+1e-9)al.push(`Masse à l'atterrissage ${fr(lm)} kg supérieure à ${D.mlm} kg`);if(zfm>D.mzfm+1e-9)al.push(`Masse sans carburant ${fr(zfm)} kg supérieure à ${D.mzfm} kg`);
+ if(!inPoly(tocg,tom,D.poly))al.push(`Centrage au décollage ${fr(tocg,3)} m hors enveloppe`);if(!inPoly(lcg,lm,D.poly))al.push(`Centrage à l'atterrissage ${fr(lcg,3)} m hors enveloppe`);
+ D.bag.forEach(([k,mx])=>{if(g(k)>mx)al.push(`${D.rows.find(r=>r[0]===k)[1]} ${g(k)} kg supérieur à ${mx} kg`)});if(g('cabin')+g('ext')>D.bagTot)al.push(`Bagages cabine + extension supérieurs à ${D.bagTot} kg`);
+ if(D.twin&&fk>50*P.kg+1e-6&&!a.aux)al.push('Carburant au-delà de 50 USG : cet avion a-t-il les réservoirs AUX ? (Réglages, Flotte)');
+ return{type:T,rows,fuel,zfm,zfmo,zfcg,tom,tomo,tocg,burn,lm,lmo,lcg,al,vr:vr(tom),vref:vref(lm),bem:+a.mass,fk}}
+function mbCalc(l){const T=acType();if(T!=='DA40D')return mbCalc2(l,T,TYPES[T]);const P=S.settings.mb,a=plane(),c=fuelCalc(l);if(!a||a.mass==null||!c||c.K==null||num(l.mb.front)==null)return null;
  const fs=num(l.mb.front)||0,rs=num(l.mb.rear)||0,bg=num(l.mb.bag)||0,fuel=c.Kkg,burn=c.Lkg;
  const rows=[['Empty mass',a.mass,a.moment/a.mass,a.moment],['Front seats',fs,P.armFront,fs*P.armFront],['Rear seats',rs,P.armRear,rs*P.armRear],['Cabin baggage',bg,P.armBag,bg*P.armBag],['Take-off fuel',fuel,P.armFuel,fuel*P.armFuel]];
  const tom=rows.reduce((t,r)=>t+r[1],0),tomo=rows.reduce((t,r)=>t+r[3],0),lm=tom-burn,lmo=tomo-burn*P.armFuel,tocg=tomo/tom,lcg=lmo/lm;
@@ -264,7 +325,7 @@ V.legs=()=>{const f=S.flight,l=cur(),p='flight.legs.'+f.cur;return `
  <p class="note">Heure de départ du plan de vol = EOBT. Endurance ${esc(S.settings.endurance)} et équipements d'urgence : valeurs fixes (Réglages).</p>
  <div class="fplmsg" id="fplmsg"></div></div>`};
 
-V.fuel=()=>{const f=S.flight,l=cur(),p='flight.legs.'+f.cur,P=S.settings.fuel;return `
+V.fuel=()=>{const f=S.flight,l=cur(),p='flight.legs.'+f.cur,P=FP();return `
 <div class="legtabs">${f.legs.map((x,i)=>`<button class="btn sm ${i===f.cur?'on':''}" data-leg="${i}">Leg ${i+1}${x.dep?' · '+esc(x.dep):''}${x.dest?' → '+esc(x.dest):''}</button>`).join('')}</div>
 <div class="card"><h2>Fuel planning <small>Part-CAT, leg ${f.cur+1}</small></h2><div class="grid">
  ${F('Trip (minutes)',p+'.fuel.trip',{mode:'numeric',req:1})}
@@ -302,17 +363,20 @@ ${Object.keys(f.wx||{}).length?`<div class="card"><h2>METAR et TAF <small>${esc(
  <p class="note">Une seule connexion à l'extranet, quand tu appuies sur ce bouton : l'app recopie les plaintes en cours du compte rendu matériel de l'avion. Tu peux corriger à la main.</p></div>`};
 V.mb=()=>{const f=S.flight,p='flight.legs.'+f.cur,a=plane();return `
 <div class="legtabs">${f.legs.map((x,i)=>`<button class="btn sm ${i===f.cur?'on':''}" data-leg="${i}">Leg ${i+1}${x.dep?' · '+esc(x.dep):''}${x.dest?' → '+esc(x.dest):''}</button>`).join('')}</div>
-<div class="card"><h2>Masse et centrage <small>${esc(f.reg||'')} · leg ${f.cur+1}</small></h2>
+<div class="card"><h2>Masse et centrage <small>${esc(f.reg||'')} · ${esc(TD().label)} · leg ${f.cur+1}</small></h2>
  ${!a||a.mass==null?'<div class="alert w">Masse à vide et moment inconnus pour cet avion : renseigne-les dans Réglages.</div>':''}
- <div class="grid">${F('Sièges avant (kg)',p+'.mb.front',{mode:'decimal',req:1})}${F('Sièges arrière (kg)',p+'.mb.rear',{mode:'decimal'})}${F('Bagages (kg)',p+'.mb.bag',{mode:'decimal'})}</div>
+ <div class="grid">${(()=>{const T=acType();if(T==='DA40D')return F('Sièges avant (kg)',p+'.mb.front',{mode:'decimal',req:1})+F('Sièges arrière (kg)',p+'.mb.rear',{mode:'decimal'})+F('Bagages (kg)',p+'.mb.bag',{mode:'decimal'});
+  const L={front:'Sièges avant (kg)',rear:'Sièges arrière (kg)',nose:'Bagages nez (kg, max 30)',cabin:'Bagages cabine (kg, max 45)',ext:'Extension bagages (kg, max 18)'};
+  return TYPES[T].rows.filter(r=>r[0]!=='deice').map(r=>F(L[r[0]],p+'.mb.'+r[0],{mode:'decimal',req:r[0]==='front'})).join('')})()}</div>
+ ${TYPES[acType()].rows.some(r=>r[0]==='deice')?`<p class="note">Dégivrant : ${esc(S.flight.deicing||'0')} L × 1,1 kg/L, pris dans « De-icing » de l'étape Vol. ${esc(TD().label)} : réservoirs ${plane()&&plane().aux?'MAIN + AUX (76,4 USG)':'MAIN seuls (50 USG)'} — modifiable dans Réglages, Flotte.</p>`:''}
  <div id="mbout" style="margin-top:14px"></div>
  <p class="note">Carburant au décollage = block fuel de l'étape Fuel ; consommation = burn off. La feuille Mass &amp; Balance de l'école est remplie automatiquement dans le dossier.</p></div>
 <div class="card"><h2>Vraie feuille Excel <small>facultatif · leg ${f.cur+1}</small></h2>
  <p class="note" style="margin:0 0 12px">Pour mettre dans le dossier ta propre capture du fichier Excel : 1. ouvre l'Excel rempli dans Numbers, 2. fais la capture d'écran, 3. importe-la ici. Elle remplace la feuille automatique pour ce leg.</p>
  <div class="row"><button class="btn sm" data-a="mb_xlsx">1 · Ouvrir l'Excel rempli</button><button class="btn sm" data-a="mb_img">3 · Importer ma capture</button>
  <span class="pill ${have.mbimg&&have.mbimg[f.cur]?'ok':'no'}">${have.mbimg&&have.mbimg[f.cur]?'capture enregistrée':'feuille automatique'}</span>${have.mbimg&&have.mbimg[f.cur]?'<button class="btn sm" data-a="mb_imgdel">Retirer la capture</button>':''}</div>
- ${have.mbx?'':'<p class="note">Le fichier Excel de l\'école n\'est pas encore chargé : Réglages, ligne « Mass &amp; Balance, fichier Excel ».</p>'}</div>`};
-function mbHtml(l){const m=mbCalc(l);if(!m)return '<div class="alert w">Il faut le trip et le FOB (étape Fuel) et la masse des sièges avant.</div>';const P=S.settings.mb;
+ ${have[TD().xls]?'':'<p class="note">Le fichier Excel '+esc(TD().label)+' n\'est pas encore chargé : Réglages, ligne « Fichier Excel M&amp;B '+esc(TD().label)+' ».</p>'}</div>`};
+function mbHtml(l){const m=mbCalc(l);if(!m)return '<div class="alert w">Il faut le trip et le FOB (étape Fuel) et la masse des sièges avant.</div>';if(m.type)return mbHtml2(m);const P=S.settings.mb;
  const X=v=>50+(v-2.35)/(2.62-2.35)*440,Y=v=>250-(v-850)/(1200-850)*220;
  const pt=(cg,ms,c,t)=>`<line x1="50" y1="${Y(ms)}" x2="${X(cg)}" y2="${Y(ms)}" stroke="${c}" stroke-dasharray="5 3"/><line x1="${X(cg)}" y1="${Y(ms)}" x2="${X(cg)}" y2="250" stroke="${c}" stroke-dasharray="5 3"/><circle cx="${X(cg)}" cy="${Y(ms)}" r="4" fill="${c}"/><text x="${X(cg)+7}" y="${Y(ms)-5}" font-size="11" fill="${c}">${t}</text>`;
  return `<table class="t"><tr><th></th><th style="text-align:right">Masse (kg)</th><th style="text-align:right">Bras (m)</th><th style="text-align:right">Moment (m.kg)</th></tr>
@@ -325,6 +389,22 @@ function mbHtml(l){const m=mbCalc(l);if(!m)return '<div class="alert w">Il faut 
  ${[850,P.fwdBreak,P.maxMass].map(v=>`<text x="44" y="${Y(v)+4}" font-size="11" fill="#8b97ab" text-anchor="end">${v}</text>`).join('')}${[P.fwdLow,P.fwdHigh,P.aft].map(v=>`<text x="${X(v)}" y="266" font-size="11" fill="#8b97ab" text-anchor="middle">${fr(v,3)}</text>`).join('')}
  ${pt(m.tocg,m.tom,'#34d399','T/O')}${pt(m.lcg,m.lm,'#60a5fa','LDG')}</svg>
  <div class="row"><span class="pill">Vr ${m.vr} KIAS</span><span class="pill">Vref ${m.vref} KIAS</span><span class="pill ${m.al.length?'no':'ok'}">${m.al.length?'hors limites':'dans l\'enveloppe'}</span></div>
+ ${m.al.map(a=>`<div class="alert">${esc(a)}</div>`).join('')}`}
+function mbHtml2(m){const D=TYPES[m.type],[x0,x1,y0,y1]=D.ax,X=v=>50+(v-x0)/(x1-x0)*440,Y=v=>250-(v-y0)/(y1-y0)*220,td=(v,d,b)=>`<td style="text-align:right${b?';font-weight:700':''}">${v==null?'':fr(v,d)}</td>`;
+ const pt=(cg,ms,c,t)=>`<line x1="50" y1="${Y(ms)}" x2="${X(cg)}" y2="${Y(ms)}" stroke="${c}" stroke-dasharray="5 3"/><line x1="${X(cg)}" y1="${Y(ms)}" x2="${X(cg)}" y2="250" stroke="${c}" stroke-dasharray="5 3"/><circle cx="${X(cg)}" cy="${Y(ms)}" r="4" fill="${c}"/><text x="${X(cg)+7}" y="${Y(ms)-5}" font-size="11" fill="${c}">${t}</text>`;
+ const ys=[...new Set(D.poly.map(q=>q[1]))].sort((a,b)=>a-b),xs=[...new Set(D.poly.map(q=>q[0]))].sort((a,b)=>a-b);
+ return `<table class="t"><tr><th></th><th style="text-align:right">Masse (kg)</th><th style="text-align:right">Bras (m)</th><th style="text-align:right">Moment (m.kg)</th></tr>
+ ${m.rows.map(r=>`<tr><td class="l">${r[0]}</td>${td(r[1],1)}${td(r[2],3)}${td(r[3],1)}</tr>`).join('')}
+ <tr><td class="l">Zero fuel mass</td>${td(m.zfm,1,1)}${td(m.zfcg,3,1)}${td(m.zfmo,1)}</tr>
+ ${m.fuel.map(r=>`<tr><td class="l">${r[0]}</td>${td(r[1],1)}${td(r[2],2)}${td(r[3],1)}</tr>`).join('')}
+ <tr><td class="l">Take-off mass</td>${td(m.tom,1,1)}${td(m.tocg,3,1)}${td(m.tomo,1)}</tr>
+ <tr><td class="l">Fuel consumption</td>${td(m.burn,1)}${td(2.63,2)}${td(m.burn*2.63,1)}</tr>
+ <tr><td class="l">Landing mass</td>${td(m.lm,1,1)}${td(m.lcg,3,1)}${td(m.lmo,1)}</tr></table>
+ <svg viewBox="0 0 520 280" style="width:100%;max-width:560px;display:block;margin:10px auto"><rect x="50" y="30" width="440" height="220" fill="#0a0e15" stroke="#2a3446"/>
+ <polygon points="${D.poly.map(q=>X(q[0])+','+Y(q[1])).join(' ')}" fill="rgba(61,214,198,.10)" stroke="#e8ecf4" stroke-width="2"/>
+ ${ys.map(v=>`<text x="44" y="${Y(v)+4}" font-size="11" fill="#8b97ab" text-anchor="end">${v}</text>`).join('')}${xs.map(v=>`<text x="${X(v)}" y="266" font-size="11" fill="#8b97ab" text-anchor="middle">${fr(v,3)}</text>`).join('')}
+ ${pt(m.tocg,m.tom,'#34d399','T/O')}${pt(m.lcg,m.lm,'#60a5fa','LDG')}</svg>
+ <div class="row"><span class="pill">${esc(D.label)}</span><span class="pill">Vr ${m.vr} KIAS</span><span class="pill">Vref ${m.vref} KIAS</span><span class="pill ${m.al.length?'no':'ok'}">${m.al.length?'hors limites':'dans l\'enveloppe'}</span></div>
  ${m.al.map(a=>`<div class="alert">${esc(a)}</div>`).join('')}`}
 V.export=()=>`${statusCard()}<div class="card"><h2>Dossier PDF</h2><p class="note" style="margin:0 0 12px">Le PDF reprend les pages de l'école : Cover et plan de vol par leg, Documents, feuille fuel, Safety, décision. Les feuilles Mass &amp; Balance sont remplies par leg. Les pages Route details et Weather sont remplies à partir des VAC, et suivies des cartes. La feuille PART-CAT Performances est remplie par leg ; les abaques tracés sont un second PDF.</p>
  <div class="row"><button class="btn" data-a="download">Télécharger le PDF</button><button class="btn gold" data-a="share">Partager / GoodNotes</button><button class="btn" data-a="perfcharts">PDF des abaques tracés</button></div></div>`;
@@ -351,28 +431,31 @@ V.set=()=>`<div class="row" style="margin-bottom:12px"><button class="btn sm" da
 <div class="card"><h2>Modèles PDF de l'école <small>stockés sur cet appareil uniquement</small></h2>
  <div class="check"><span class="grow">Flight Planning Folder v2.0 <small>(17 pages)</small></span><span class="pill ${have.folder?'ok':'no'}">${have.folder?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_folder">Choisir</button></div>
  <div class="check"><span class="grow">Formulaire de plan de vol <small>(ICAO FPL, cerfa 14806)</small></span><span class="pill ${have.fpl?'ok':'no'}">${have.fpl?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_fpl">Choisir</button></div>
- <div class="check"><span class="grow">Part-CAT Fuel Planning DA40 <small>(v4.0, 1 page)</small></span><span class="pill ${have.fuel?'ok':'no'}">${have.fuel?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_fuel">Choisir</button></div>
+ <div class="check"><span class="grow">Part-CAT Fuel Planning DA40 <small>(v4.0, 1 page · DA40 D et NG)</small></span><span class="pill ${have.fuel?'ok':'no'}">${have.fuel?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_fuel">Choisir</button></div>
+ <div class="check"><span class="grow">Part-CAT Fuel Planning DA42 <small>(v3.0, 1 page · DA42 D et NG)</small></span><span class="pill ${have.fuel42?'ok':'no'}">${have.fuel42?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_tpl" data-k="fuel42">Choisir</button></div>
  <div class="check"><span class="grow">Mass &amp; Balance DA40 D <small>(v2.7, feuille verte, 1 page)</small></span><span class="pill ${have.mb?'ok':'no'}">${have.mb?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_mb">Choisir</button></div>
- <div class="check"><span class="grow">Mass &amp; Balance, fichier Excel de l'école <small>(.xlsx, facultatif)</small></span><span class="pill ${have.mbx?'ok':'no'}">${have.mbx?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_mbx">Choisir</button></div>
+ ${['DA40NG','DA42D','DA42NG'].map(t=>`<div class="check"><span class="grow">Mass &amp; Balance ${TYPES[t].label} <small>(feuille de l'école, 1 page)</small></span><span class="pill ${have['mb_'+t]?'ok':'no'}">${have['mb_'+t]?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_tpl" data-k="mb_${t}">Choisir</button></div>`).join('')}
+ ${['DA40D','DA40NG','DA42D','DA42NG'].map(t=>`<div class="check"><span class="grow">Fichier Excel M&amp;B ${TYPES[t].label} <small>(.xlsx, facultatif)</small></span><span class="pill ${have[TYPES[t].xls]?'ok':'no'}">${have[TYPES[t].xls]?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_xls" data-k="${TYPES[t].xls}">Choisir</button></div>`).join('')}
  <div class="check"><span class="grow">PART-CAT Performances <small>(feuille de l'école, 1 page)</small></span><span class="pill ${have.perft?'ok':'no'}">${have.perft?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_perft">Choisir</button></div>
  <div class="check"><span class="grow">Abaques de performances DA40 D <small>(perf_model.json, numérisé depuis Perfo_DA40.pdf)</small></span><span class="pill ${have.perfm?'ok':'no'}">${have.perfm?'chargé':'manquant'}</span><button class="btn sm" data-a="pick_perfm">Choisir</button></div>
  <p class="note">Ces documents appartiennent à l'école : ils ne sont pas publiés sur GitHub, l'app les garde en local.</p></div>
 <div class="card"><h2>Valeurs permanentes du plan de vol</h2><div class="grid w">
  ${F('Déposé par','settings.filedBy')}${F('Téléphone (remarques)','settings.phone',{mode:'tel'})}${F('Operator (OPR/)','settings.operator',{up:1})}
  ${F('Endurance (HHMM)','settings.endurance',{mode:'numeric',max:4})}${F('Vitesse par défaut','settings.speed',{up:1,max:5})}</div></div>
-<div class="card"><h2>Paramètres fuel <small>DA40 D</small></h2><div class="grid">
- ${[['taxi','Taxi (USG)'],['cruise','Croisière (USG/h)'],['hold','Attente (USG/h)'],['approach','15 min / approche (USG)'],['finalRes','Réserve finale 45 min (USG)'],['printedRes','Réserve imprimée sur la feuille (USG)'],['usable','Utilisable (USG)'],['kg','kg par USG']].map(x=>F(x[1],'settings.fuel.'+x[0],{mode:'decimal'})).join('')}</div></div>
+<div class="card"><h2>Paramètres fuel <select data-p="ui.ftype" data-r="1" style="width:auto;display:inline-block;margin-left:8px">${Object.keys(TYPES).map(t=>`<option value="${t}" ${(S.ui&&S.ui.ftype||acType())===t?'selected':''}>${TYPES[t].label}</option>`).join('')}</select></h2><div class="grid">
+ ${(()=>{const t=S.ui&&S.ui.ftype||acType();FP(t);return [['taxi','Taxi (USG)'],['cruise','Croisière (USG/h)'],['hold','Attente (USG/h)'],['approach','15 min / approche (USG)'],['finalRes','Réserve finale 45 min (USG)'],['printedRes','Réserve imprimée sur la feuille (USG)'],['usable','Utilisable (USG)'],['kg','kg par USG']].map(x=>F(x[1],'settings.fuelT.'+t+'.'+x[0],{mode:'decimal'})).join('')})()}</div>
+ <p class="note">DA42 : avec réservoirs AUX (case dans Flotte), l'utilisable passe à 76,4 USG.</p></div>
 <div class="card"><h2>Connexions <small>identifiants conservés sur cet appareil uniquement</small></h2>
  <div class="grid w">${F('Adresse du relais','conn.relay',{ph:'https://flight-folder-relay.xxx.workers.dev'})}${F('Clé du relais','conn.key',{type:'password'})}</div>
  <div class="grid w" style="margin-top:12px">${F('Aeroweb — identifiant','conn.awUser')}${F('Aeroweb — mot de passe','conn.awPass',{type:'password'})}${F('Extranet école — identifiant','conn.exUser')}${F('Extranet école — mot de passe','conn.exPass',{type:'password'})}</div>
  <div class="row" style="margin-top:12px"><button class="btn sm pri" data-a="testconn">Tester le relais</button></div><div id="connout"></div>
  <p class="note">Le relais est un petit serveur à toi (voir le guide fourni). Cette version vérifie que le relais atteint les trois sites ; la récupération automatique des données s'y branchera ensuite. SOFIA-Briefing ne demande pas d'identifiant.</p></div>
-<div class="card"><h2>Flotte</h2><table class="t"><tr><th>Immat.</th><th>Type OACI</th><th>10a</th><th>10b</th><th>GNSS</th><th>PBN</th><th>Masse à vide</th><th>Moment</th></tr>
- ${Object.keys(S.aircraft).sort().map(r=>`<tr><td class="l">${r}</td>${['icao','eq10a','eq10b','gnss','pbn','mass','moment'].map(k=>`<td><input class="up" data-p="aircraft.${r}.${k}" value="${esc(S.aircraft[r][k]==null?'':S.aircraft[r][k])}"></td>`).join('')}</tr>`).join('')}</table>
+<div class="card"><h2>Flotte</h2><table class="t"><tr><th>Immat.</th><th>Type</th><th>Type OACI</th><th>10a</th><th>10b</th><th>GNSS</th><th>PBN</th><th>Masse à vide</th><th>Moment</th><th>AUX</th></tr>
+ ${Object.keys(S.aircraft).sort().map(r=>`<tr><td class="l">${r}</td><td><select data-p="aircraft.${r}.type" data-r="1" style="margin:0">${Object.keys(TYPES).map(t=>`<option value="${t}" ${TYPE_OF(S.aircraft[r])===t?'selected':''}>${TYPES[t].label}</option>`).join('')}</select></td>${['icao','eq10a','eq10b','gnss','pbn','mass','moment'].map(k=>`<td><input class="up" data-p="aircraft.${r}.${k}" value="${esc(S.aircraft[r][k]==null?'':S.aircraft[r][k])}"></td>`).join('')}<td>${TYPES[TYPE_OF(S.aircraft[r])].twin?`<input type="checkbox" data-p="aircraft.${r}.aux" data-r="1" ${S.aircraft[r].aux?'checked':''}>`:''}</td></tr>`).join('')}</table>
  <div class="row" style="margin-top:10px"><input id="newreg" class="up" style="max-width:160px;margin:0" placeholder="F-XXXX"><button class="btn sm" data-a="addac">Ajouter un avion</button></div></div>
 <div class="card"><h2>Sauvegarde</h2><div class="row"><button class="btn sm" data-a="backup">Exporter mes données</button><button class="btn sm" data-a="restore">Restaurer</button></div></div>`;
 
-const stepDone={init:()=>S.flight.reg&&S.flight.pic&&S.flight.dof,legs:()=>S.flight.legs.every(l=>/^[A-Z]{4}$/.test(l.dep)&&/^[A-Z]{4}$/.test(l.dest)&&l.eobt&&l.route&&/^\d{4}$/.test(hhmm(l.eet))),data:()=>task.relay&&task.relay.s==='ok',ad:()=>flightIcaos().length>0&&flightIcaos().every(c=>(S.flight.ad||{})[c]),fuel:()=>S.flight.legs.every(l=>{const c=fuelCalc(l);return c&&c.K!=null&&!fuelAlerts(l).length}),mb:()=>S.flight.legs.every(l=>{const m=mbCalc(l);return m&&!m.al.length}),perf:()=>!!PM&&S.flight.legs.every(l=>{const R=perfCalc(l);return R&&!R.notes.some(n=>/insuffisante|supérieure/.test(n))}),docs:()=>IMSAFE.every((x,i)=>S.flight.imsafe[i]==='N'),safety:()=>!!S.flight.decision,export:()=>false};
+const stepDone={init:()=>S.flight.reg&&S.flight.pic&&S.flight.dof,legs:()=>S.flight.legs.every(l=>/^[A-Z]{4}$/.test(l.dep)&&/^[A-Z]{4}$/.test(l.dest)&&l.eobt&&l.route&&/^\d{4}$/.test(hhmm(l.eet))),data:()=>task.relay&&task.relay.s==='ok',ad:()=>flightIcaos().length>0&&flightIcaos().every(c=>(S.flight.ad||{})[c]),fuel:()=>S.flight.legs.every(l=>{const c=fuelCalc(l);return c&&c.K!=null&&!fuelAlerts(l).length}),mb:()=>S.flight.legs.every(l=>{const m=mbCalc(l);return m&&!m.al.length}),perf:()=>!TD().perf||!!PM&&S.flight.legs.every(l=>{const R=perfCalc(l);return R&&!R.notes.some(n=>/insuffisante|supérieure/.test(n))}),docs:()=>IMSAFE.every((x,i)=>S.flight.imsafe[i]==='N'),safety:()=>!!S.flight.decision,export:()=>false};
 function render(){const y=scrollY,i=STEPS.findIndex(t=>t[0]===tab);
  $('#nav').innerHTML=tab==='set'?'<button class="on">Réglages</button>':STEPS.map((t,k)=>`<button data-tab="${t[0]}" class="${tab===t[0]?'on':''} ${stepDone[t[0]]()?'done':''}"><span class="n">${stepDone[t[0]]()&&tab!==t[0]?'✓':k+1}</span>${t[1]}</button>`).join('');
  $('#main').innerHTML=V[tab]();
@@ -400,10 +483,11 @@ document.addEventListener('change',e=>{const el=e.target;if(el.dataset.proc){con
  if(el.dataset.p&&/^flight\.pw\.[A-Z]{4}\./.test(el.dataset.p)){const c=el.dataset.p.split('.')[2],pw=S.flight.pw[c];pw.force=true;pw.label='saisie manuelle';delete pw.raw;save();render();return}
  if(el.dataset.p&&/^flight\.ad\.[A-Z]{4}\./.test(el.dataset.p)){const c=el.dataset.p.split('.')[2];if(S.flight.ad&&S.flight.ad[c]){S.flight.ad[c].edited=true;save()}}
 if(el.dataset.doss!==undefined){const v=el.value,f=S.flight;if(v==='auto'){f.dossier={origine:'auto'};save();runData();return}if(!v){f.dossier={origine:'none'};save();render();return}const[o,id]=v.split('|'),d=awLists.find(x=>x.id===id&&x.origine===o);f.dossier={id,origine:o,name:d?d.name:''};save();getDossier().then(()=>toast(f.dossier.pages?'Dossier météo : '+f.dossier.pages+' pages':'Le site n\'a pas renvoyé de PDF'));return}
- if(el.dataset.p&&el.dataset.p.startsWith('settings.fuel.')){const v=num(el.value);set(el.dataset.p,v==null?FUEL0[el.dataset.p.split('.')[2]]:v);save();render();return}
+ if(el.dataset.p&&el.dataset.p.startsWith('settings.fuelT.')){const q=el.dataset.p.split('.'),v=num(el.value);set(el.dataset.p,v==null?TYPES[q[2]].fuel[q[3]]:v);save();render();return}
  if(el.dataset.p==='flight.pic'){const v=el.value.trim();if(v&&!S.pics.includes(v)){S.pics.unshift(v);S.pics=S.pics.slice(0,12);save()}}
  if(el.dataset.r||el.type==='checkbox')render()});
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const f=S.flight;
+document.addEventListener('click',async e=>{if(e.target.closest('header .brand')){homeShow();return}const b=e.target.closest('button');if(!b)return;const f=S.flight;
+ if(b.dataset.a==='mode_vfr'){homeHide();return}if(b.dataset.a==='homebg'){$('#f_homebg').click();return}if(b.dataset.a==='homebgdel'){await fdel('homebg');homeShow();return}
  if(b.dataset.tab){go(b.dataset.tab);return}
  if(b.dataset.leg){f.cur=+b.dataset.leg;save();render();return}
  if(b.dataset.yn){set(b.dataset.yn,get(b.dataset.yn)===b.dataset.v?'':b.dataset.v);save();render();return}
@@ -419,6 +503,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(a==='pick_fuel'){$('#f_fuel').click();return}
  else if(a==='pick_mb'){$('#f_mb').click();return}
  else if(a==='pick_mbx'){$('#f_mbx').click();return}
+ else if(a==='pick_tpl'){tplKey=b.dataset.k;$('#f_tpl').click();return}
+ else if(a==='pick_xls'){xlsKey=b.dataset.k;$('#f_mbx').click();return}
  else if(a==='pick_perft'){$('#f_perft').click();return}
  else if(a==='pick_perfm'){$('#f_perfm').click();return}
  else if(a==='perfcharts'){perfChartsExport();return}
@@ -460,7 +546,9 @@ $('#f_mb').addEventListener('change',e=>loadTpl(e.target,'mb',1));
 $('#f_perft').addEventListener('change',e=>loadTpl(e.target,'perftpl',1));
 $('#f_perfm').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const t=await file.text(),j=JSON.parse(t);if(j.format!=='brief42-perf-da40d'||!j.charts||!j.charts.tod){toast('Ce fichier n\'est pas celui des abaques');return}await fput('perfmodel',t);PM=null;await refreshHave();render();toast('Abaques enregistrés sur cet appareil')}catch(x){toast('Fichier illisible')}});
 $('#f_vac').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file||!vacPick)return;try{await vacStore(vacPick,await file.arrayBuffer(),'importée');render();toast('Carte '+vacPick+' enregistrée')}catch(x){toast('Carte non enregistrée : '+x.message)}});
-$('#f_mbx').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const buf=await file.arrayBuffer(),u=new Uint8Array(buf);if(u[0]!==0x50||u[1]!==0x4b){toast('Ce fichier n\'est pas un Excel .xlsx');return}await fput('mbxlsx',buf);await refreshHave();render();toast('Fichier Excel enregistré sur cet appareil')}catch(x){toast('Fichier illisible')}});
+let tplKey='',xlsKey='mbxlsx';
+$('#f_tpl').addEventListener('change',e=>loadTpl(e.target,tplKey,1));
+$('#f_mbx').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const buf=await file.arrayBuffer(),u=new Uint8Array(buf);if(u[0]!==0x50||u[1]!==0x4b){toast('Ce fichier n\'est pas un Excel .xlsx');return}await fput(xlsKey,buf);xlsKey='mbxlsx';await refreshHave();render();toast('Fichier Excel enregistré sur cet appareil')}catch(x){toast('Fichier illisible')}});
 $('#f_mbimg').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
  try{const u=URL.createObjectURL(file),im=new Image();await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;im.src=u});
   const k=Math.min(1,2600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
@@ -716,16 +804,26 @@ async function fetchNotam(set){const P=pibParams();if(P.route.length<2){set('not
 async function runNotam(){const set=(k,s2,m)=>{task[k]={s:s2,m};if(tab==='data')render()};try{await fetchNotam(set)}catch(x){set('notam','ko',x.message)}}
 function loadJs(src){return new Promise((ok,ko)=>{if(window.JSZip)return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>ko(new Error('fichier jszip.min.js absent du dépôt GitHub'));document.head.appendChild(e)})}
 // Remplit le vrai fichier Excel de l'école (formules et graphique intacts) avec les valeurs du leg
-async function mbFill(l){const buf=await fget('mbxlsx');if(!buf)throw new Error('xlsx');const m=mbCalc(l);if(!m)throw new Error('calc');await loadJs('jszip.min.js');
+async function mbFill(l){const T=acType(),buf=await fget(TYPES[T].xls);if(!buf)throw new Error('xlsx');const m=mbCalc(l);if(!m)throw new Error('calc');await loadJs('jszip.min.js');
  const z=await JSZip.loadAsync(buf),wb=await z.file('xl/workbook.xml').async('string'),rels=await z.file('xl/_rels/workbook.xml.rels').async('string');
- const sh=/<sheet [^>]*name="Calculation"[^>]*r:id="([^"]+)"/.exec(wb)||/<sheet [^>]*r:id="([^"]+)"/.exec(wb);
+ const sh=/<sheet [^>]*name="(?:Calculation|M_C Excel|M&amp;C EXCEL)"[^>]*r:id="([^"]+)"/.exec(wb)||/<sheet [^>]*r:id="([^"]+)"/.exec(wb);
  const tg=new RegExp('<Relationship [^>]*Id="'+sh[1]+'"[^>]*Target="([^"]+)"').exec(rels)||new RegExp('<Relationship [^>]*Target="([^"]+)"[^>]*Id="'+sh[1]+'"').exec(rels);
  const path='xl/'+tg[1].replace(/^\/?xl\//,'').replace(/^\//,'');let x=await z.file(path).async('string');
- const setc=(ref,inner,t)=>{const re=new RegExp('<c r="'+ref+'"([^>]*?)(?:/>|>[\\s\\S]*?</c>)'),k=re.exec(x);if(!k)throw new Error('cellule '+ref);
+ const setc=(ref,inner,t)=>{const re=new RegExp('<c r="'+ref+'"([^>]*?)(?:/>|>[\\s\\S]*?</c>)');let k=re.exec(x);if(!k){addc(ref);k=re.exec(x)}if(!k)throw new Error('cellule '+ref);
   const at=k[1].replace(/\s+t="[^"]*"/,'');x=x.replace(re,'<c r="'+ref+'"'+at+(t?' t="'+t+'"':'')+'>'+inner+'</c>')};
- const n=v=>'<v>'+(Math.round(v*100)/100)+'</v>';
- setc('C6','<is><t>'+esc(S.flight.reg||'')+'</t></is>','inlineStr');
- setc('B10',n(m.rows[1][1]));setc('B11',n(m.rows[2][1]));setc('B12',n(m.rows[3][1]));setc('B13',n(m.rows[4][1]));setc('B15',n(m.burn));
+ const n=v=>'<v>'+(Math.round(v*100)/100)+'</v>',col=r=>r.replace(/\d+/,''),cn=c=>[...c].reduce((t,ch)=>t*26+ch.charCodeAt(0)-64,0);
+ // cellule absente du fichier converti : on la crée à sa place dans la ligne
+ function addc(ref){const r=+ref.replace(/\D/g,''),re=new RegExp('<row [^>]*r="'+r+'"[^>]*?(?:/>|>([\\s\\S]*?)</row>)'),k=re.exec(x),cell='<c r="'+ref+'"/>';
+  if(!k){const rows=[...x.matchAll(/<row [^>]*r="(\d+)"/g)],nx=rows.find(q=>+q[1]>r);const nr='<row r="'+r+'">'+cell+'</row>';x=nx?x.slice(0,nx.index)+nr+x.slice(nx.index):x.replace('</sheetData>',nr+'</sheetData>');return}
+  if(k[0].endsWith('/>')){x=x.replace(k[0],k[0].slice(0,-2)+'>'+cell+'</row>');return}
+  const cells=[...k[1].matchAll(/<c r="([A-Z]+)\d+"/g)],after=cells.find(q=>cn(q[1])>cn(col(ref)));const start=k.index+k[0].indexOf('>')+1;
+  if(after){const at=start+k[1].indexOf(after[0]);x=x.slice(0,at)+cell+x.slice(at)}else{const end=k.index+k[0].lastIndexOf('</row>');x=x.slice(0,end)+cell+x.slice(end)}}
+ const reg='<is><t>'+esc(S.flight.reg||'')+'</t></is>',M=Object.fromEntries(m.rows.map(r=>[r[4],r[1]]));
+ if(T==='DA40D'){setc('C6',reg,'inlineStr');setc('B10',n(m.rows[1][1]));setc('B11',n(m.rows[2][1]));setc('B12',n(m.rows[3][1]));setc('B13',n(m.rows[4][1]));setc('B15',n(m.burn))}
+ else if(T==='DA40NG'){setc('C6',reg,'inlineStr');setc('B10',n(M.front));setc('B11',n(M.rear));setc('B12',n(M.cabin));setc('B13',n(M.ext));setc('B15',n(m.fk));setc('B17',n(m.burn))}
+ else{const o=T==='DA42D'?1:0,F=Object.fromEntries(m.fuel.map(r=>[r[4],r[1]]));setc('B6',reg,'inlineStr');
+  [['front',10],['rear',11],['nose',12],['deice',13],['cabin',14],['ext',15]].forEach(([q,r])=>setc('B'+(r+o),n(M[q])));
+  setc('B'+(17+o),n(F.fuelMain));setc('B'+(18+o),n(F.fuelAux));setc('B'+(20+o),n(m.burn));setc('B'+(21+o),n(0));setc('B'+(22+o),n(0))}
  x=x.replace(/(<c [^>]*>\s*<f[^>]*>[\s\S]*?<\/f>)\s*<v>[^<]*<\/v>/g,'$1').replace(/(<c [^>]*>\s*<f[^>]*\/>)\s*<v>[^<]*<\/v>/g,'$1');   // valeurs calculées à refaire à l'ouverture
  z.file(path,x);z.file('xl/workbook.xml',/<calcPr[^>]*\/>/.test(wb)?wb.replace(/<calcPr[^>]*\/>/,'<calcPr fullCalcOnLoad="1"/>'):wb.replace('</workbook>','<calcPr fullCalcOnLoad="1"/></workbook>'));
  return z.generateAsync({type:'uint8array',compression:'DEFLATE'})}
@@ -945,10 +1043,36 @@ function drawMB(T,l,page){const m=mbCalc(l);T.text(S.flight.reg||'',{x0:310.2,x1
   [[162.7,y],[x,y]].forEach(([a,b])=>{if(mark==='x'){page.drawLine({start:{x:a-3,y:H-b-3},end:{x:a+3,y:H-b+3},thickness:1,color:col});page.drawLine({start:{x:a-3,y:H-b+3},end:{x:a+3,y:H-b-3},thickness:1,color:col})}else page.drawCircle({x:a,y:H-b,size:2.2,color:col})})};
  tr(m.tom,m.tocg,[0,.5,0],0,'x');tr(m.lm,m.lcg,BLU,Math.abs(X(m.tocg)-X(m.lcg))<1.5?-1.8:0,'o');
  T.text('Vr : '+m.vr+' kt',{x:503,y:440,size:9,bold:true,maxW:41});T.text('Vref : '+m.vref+' kt',{x:503,y:454,size:9,bold:true,maxW:41})}
-function drawFuel(T,l,n){const c=fuelCalc(l),P=S.settings.fuel;T.text('LEG '+n,{x:330,y:188,size:16,bold:true});if(!c)return;
+// mise en page des feuilles M&B DA40 NG, DA42 D et DA42 NG (pages « pour impression » des Excel de l'école)
+const MBL={
+ DA40NG:{sz:10,m:[222,302],a:[318,392],o:[410,485],ad:2,od:1,y:{front:207,rear:230,cabin:253,ext:276.5,zfm:299.5,fuel:322.5,tom:345.5,cons:369,lm:392},skipEmpty:1,
+  X:c=>173.95+(c-2.40)*1898.75,Y:w=>645.85-(w-940)*0.51798,xl:173.95,yb:645.85,vr:[400,697],vr1:1},
+ DA42D:{sz:10,m:[198,275],a:[290,362],o:[372,455],ad:3,od:2,y:{empty:121,front:143,rear:165,nose:187,deice:209,cabin:231,ext:253,zfm:275,fuelMain:297,fuelAux:319,tom:341,consMain:363,consAux:385,consDeice:407,lm:429},reg:{x:392,y:52,size:12},
+  X:c=>134.05+(c-2.34)*1840.67,Y:w=>461-(w-1850)*0.39192,xl:134.05,yb:715.75,vr:[468,560]},
+ DA42NG:{sz:8.5,m:[200,259],a:[272,322],o:[333,392],ad:3,od:2,y:{empty:104.5,front:121,rear:137.4,nose:154,deice:170.3,cabin:186.8,ext:203.3,zfm:219.7,fuelMain:236.2,fuelAux:252.7,tom:269.1,consMain:285.6,consAux:302,consDeice:318.5,lm:335},reg:{x0:200,x1:262,y:65,size:10},
+  X:c=>152.45+(c-2.34)*1382.67,Y:w=>354.25-(w-2050)*0.30923,xl:152.45,yb:555.25,vr:[420,450],table:1}};
+function drawMB2(T,l,page,t){const L=MBL[t],m=mbCalc(l),D=TYPES[t],{rgb}=PDFLib,H=page.getHeight(),BLU=[0,0,1];
+ if(L.reg)T.text(S.flight.reg||'',{...L.reg,bold:true});if(!m)return;const k=(v,d)=>v==null||isNaN(v)?'':(Math.round(v*10**d+1e-6)/10**d).toFixed(d);
+ const W=(key,ms,arm,mo,b,c)=>{const y=L.y[key];if(y==null)return;if(ms!=null)T.text(k(ms,1),{x0:L.m[0],x1:L.m[1],y,size:L.sz,bold:b,color:c});if(arm!=null)T.text(k(arm,L.ad),{x0:L.a[0],x1:L.a[1],y,size:L.sz,bold:true,color:c});if(mo!=null)T.text(k(mo,L.od),{x0:L.o[0],x1:L.o[1],y,size:L.sz,bold:b,color:c})};
+ m.rows.forEach(r=>{if(r[4]==='empty'){if(!L.skipEmpty)W('empty',r[1],r[2],r[3])}else W(r[4],r[1],null,r[3])});
+ W('zfm',m.zfm,m.zfcg,m.zfmo,true);m.fuel.forEach(r=>W(r[4],r[1],null,r[3]));W('tom',m.tom,m.tocg,m.tomo,true);
+ if(D.twin){W('consMain',m.burn,null,m.burn*2.63);W('consAux',0,null,0);W('consDeice',0,null,0)}else W('cons',m.burn,null,m.burn*2.63);
+ W('lm',m.lm,m.lcg,m.lmo,true,BLU);
+ // tracé sur le diagramme de l'école
+ const tr=(w,c,colr,off,mark)=>{const x=L.X(c)+off,y=L.Y(w),col=rgb(colr[0],colr[1],colr[2]),o={thickness:1.4,color:col,dashArray:[4,2.5]};
+  page.drawLine({start:{x:L.xl,y:H-y},end:{x,y:H-y},...o});page.drawLine({start:{x,y:H-y},end:{x,y:H-L.yb},...o});
+  [[L.xl,y],[x,y]].forEach(([a,b])=>{if(mark==='x'){page.drawLine({start:{x:a-3,y:H-b-3},end:{x:a+3,y:H-b+3},thickness:1,color:col});page.drawLine({start:{x:a-3,y:H-b+3},end:{x:a+3,y:H-b-3},thickness:1,color:col})}else page.drawCircle({x:a,y:H-b,size:2.2,color:col})})};
+ tr(m.tom,m.tocg,[0,.5,0],0,'x');tr(m.lm,m.lcg,BLU,Math.abs(L.X(m.tocg)-L.X(m.lcg))<1.5?-1.8:0,'o');
+ if(L.vr1)T.text('Vr : '+m.vr+' kt     Vref : '+m.vref+' kt',{x:L.vr[0],y:L.vr[1],size:9,bold:true});else{T.text('Vr : '+m.vr+' kt',{x:L.vr[0],y:L.vr[1],size:9,bold:true});T.text('Vref : '+m.vref+' kt',{x:L.vr[0],y:L.vr[1]+13,size:9,bold:true})}
+ if(L.table){// tableau de charge DA42 NG : valeurs imprimées à 0 effacées puis recalculées
+  const wh=(x1,y)=>page.drawRectangle({x:x1-50,y:H-y-1.5,width:51,height:12,color:rgb(1,1,1)}),R=(v,x1,y,b)=>{wh(x1,y);T.text(k(v,1),{x:x1-T.w(k(v,1),8.5)-0.5,y:y-2.2,size:8.5,bold:b})};
+  const C=[263,328,395],fuel=m.fk,eq=[D.mtom,D.mzfm+fuel,D.mlm+m.burn],allow=Math.min(...eq),tl=allow-m.bem-fuel,pay=m.zfm-m.bem;
+  R(fuel,C[1],671);R(m.burn,C[2],685.5);eq.forEach((v,i)=>R(v,C[i],700));R(allow,C[1],714.5,true);[0,1,2].forEach(i=>{R(m.bem,C[i],743);R(fuel,C[i],757.5)});R(tl,C[1],772);[0,1,2].forEach(i=>R(pay,C[i],786));R(tl-pay,C[1],815,true)}}
+function drawFuel(T,l,n){const c=fuelCalc(l),P=FP(),t=acType();T.text('LEG '+n,{x:330,y:188,size:16,bold:true});if(!c)return;
  const M=(v,y)=>T.text(v==null?'':String(v),{x0:320,x1:377,y,size:10}),U=(v,y,b)=>T.text(fr(v),{x0:378,x1:435,y,size:10,bold:b});
  M(c.trip,286);U(c.B,286);U(c.C,312);M(l.fuel.altMode==='alt'?c.altMin:"15' hold",356);U(c.D,356);
- if(Math.abs(c.E-(+P.printedRes||0))>1e-9){T.line(389,397,421,397);T.text(fr(c.E),{x:439,y:401,size:10,bold:true})}   // valeur imprimée 3 / 3,5 corrigée à la main
+ if(TYPES[t].twin){if(t==='DA42D')T.line(406.5,397.5,420.5,397.5);else T.line(392.5,397.5,400.8,397.5);if(Math.abs(c.E-TYPES[t].fuel.finalRes)>1e-9)T.text(fr(c.E),{x:439,y:401,size:10,bold:true})}   // feuille DA42 : « 8 / 10 », on barre la valeur de l'autre version
+ else if(Math.abs(c.E-(+P.printedRes||0))>1e-9){T.line(389,397,421,397);T.text(fr(c.E),{x:439,y:401,size:10,bold:true})}   // valeur imprimée 3 / 3,5 corrigée à la main
  M(c.addMin,427);U(c.F,427);M(c.extraMin,464);U(c.G,464);
  M(c.Hm,502);U(c.H,502,true);M(c.Jm,528);U(c.J,528);M(c.Km,554);U(c.K,554,true);M(c.Lm,580);U(c.L,580,true);M(c.Mm,602);U(c.M,602);
  T.text(fr(c.Kkg),{x0:462,x1:516,y:549,size:11});T.text(fr(c.Lkg),{x0:462,x1:516,y:580,size:11})}
@@ -1027,7 +1151,7 @@ function perfRwys(icao,c){const a=(S.flight.ad||{})[icao]||{},R=(a.rwy||'').spli
  return R.map((r,i)=>{const d=D[r]||{},q=Q[i]!=null?+Q[i]:+r.slice(0,2)*10;return{r,qfu:q,hw:hwOf(c,q),tora:+d.tora||null,toda:+d.toda||null,asda:+d.asda||null,lda:+d.lda||null}})}
 const inUse=rw=>rw.length?rw.slice().sort((a,b)=>b.hw-a.hw||(b.lda||b.tora||0)-(a.lda||a.tora||0))[0]:null;
 function cruiseAlt(l){const ca=num(l.cruiseAlt);if(ca!=null&&ca>0)return Math.round(ca);const s=String(l.level||'').toUpperCase();let k=s.match(/FL\s*(\d{2,3})/);if(k)return +k[1]*100;k=s.match(/^A\s*(\d{3})$/);if(k)return +k[1]*100;k=s.match(/(\d{3,5})/);return k?+k[1]:null}
-function perfCalc(l){const M=PM&&PM.charts;if(!M)return null;const ok=c=>/^[A-Z]{4}$/.test(c||'');if(!ok(l.dep))return null;
+function perfCalc(l){const M=PM&&PM.charts;if(!M||!TD().perf)return null;const ok=c=>/^[A-Z]{4}$/.test(c||'');if(!ok(l.dep))return null;
  const R={notes:[],legs:l},mb=mbCalc(l),tom=mb?mb.tom:1150,lm=mb?mb.lm:1150;R.tom=tom;R.lm=lm;if(!mb)R.notes.push('Masse et centrage incomplet : calcul à 1150 kg');
  const C=(['dep','dest','alt1','alt2']).reduce((o,k)=>{if(ok(l[k]))o[k]=perfCond(l[k]);return o},{});R.cond=C;
  Object.values(C).forEach(c=>{if(c.elev==null)R.notes.push(c.icao+' : altitude terrain inconnue (VAC non lue), 0 ft pris');if(!c.metar)R.notes.push(c.icao+' : pas de METAR ni de vent saisi, atmosphère standard et vent nul')});
@@ -1091,7 +1215,7 @@ const PDFclean=s=>String(s==null?'':s).replace(/[\u2018\u2019]/g,"'").replace(/[
 async function perfChartsExport(){try{const b=await perfChartsPdf(),f=S.flight,name=`Perfos_${f.dof||''}_${(f.reg||'').replace('-','')}.pdf`,blob=new Blob([b],{type:'application/pdf'}),file=new File([blob],name,{type:'application/pdf'});
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(x){}}dl(blob,name)}
  catch(x){toast(x.message==='model'?'Charge d\'abord le fichier des abaques dans Réglages':x.message==='vide'?'Rien à tracer : départ, METAR et VAC nécessaires':'Erreur : '+x.message)}}
-V.perf=()=>{const f=S.flight,l=cur();if(!PM)return `<div class="card"><h2>Performances</h2><div class="alert w">Charge le fichier des abaques (perf_model.json) dans Réglages, ligne « Abaques de performances DA40 D ».</div></div>`;
+V.perf=()=>{const f=S.flight,l=cur();if(!TD().perf)return `<div class="card"><h2>Performances <small>${esc(TD().label)}</small></h2><div class="alert w">Les abaques du ${esc(TD().label)} ne sont pas encore numérisés : la feuille PART-CAT Performances sortira vierge pour cet avion.</div></div>`;if(!PM)return `<div class="card"><h2>Performances</h2><div class="alert w">Charge le fichier des abaques (perf_model.json) dans Réglages, ligne « Abaques de performances DA40 D ».</div></div>`;
  const R=perfCalc(l),tab=(rows,h)=>`<table class="t"><tr>${h.map((x,i)=>`<th${i?' style="text-align:right"':''}>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map((x,i)=>`<td${i?' style="text-align:right"':' class="l"'}>${x}</td>`).join('')}</tr>`).join('')}</table>`;
  const legs=`<div class="legtabs">${f.legs.map((x,i)=>`<button class="btn sm ${i===f.cur?'on':''}" data-leg="${i}">Leg ${i+1}${x.dep?' · '+esc(x.dep):''}${x.dest?' → '+esc(x.dest):''}</button>`).join('')}</div>`;
  if(!R)return legs+'<div class="card"><p class="note">Saisis d\'abord le départ (Legs).</p></div>';
@@ -1152,7 +1276,7 @@ async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
  const f=S.flight;
  for(const l of f.legs)drawCover(await add(tpl,0),l);          // une Cover par leg
  drawDocs(await add(tpl,1));
- const fu=await fget('fuel'),fuDoc=fu?await PDFDocument.load(fu,{ignoreEncryption:true}):null;
+ const fu=await fget(TD().fuelTpl),fuDoc=fu?await PDFDocument.load(fu,{ignoreEncryption:true}):null;
  {const d=f.dossier,b=d&&d.pages?await fget('wxpdf'):null;if(b){const wd=await PDFDocument.load(b,{ignoreEncryption:true});(await out.copyPages(wd,wd.getPageIndices())).forEach(pg=>out.addPage(pg))}}   // dossier météo Aeroweb
  for(const l of f.legs)drawWeather(await add(tpl,2),l);         // une page Weather par leg
  {const pb=await fget('pibpdf'),done=new Set();let at=(f.notam&&f.notam.supAt)||{};if(pb){try{at=await pibPageRefs(pb)}catch(e){}}
@@ -1170,9 +1294,9 @@ async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
  await add(tpl,4);                                              // Route description & OFP
  if(fuDoc){let n=1;for(const l of f.legs)drawFuel(await add(fuDoc,0),l,n++)}   // une feuille fuel par leg, avant la page FUEL PLANNING
  await add(tpl,10);                                             // intercalaire FUEL PLANNING
- {const mbb=await fget('mb'),md=mbb?await PDFDocument.load(mbb,{ignoreEncryption:true}):null;{for(let i=0;i<f.legs.length;i++){const im=await fget('mbimg'+i);
+ {const mbt=acType(),mbb=await fget(TYPES[mbt].mbTpl),md=mbb?await PDFDocument.load(mbb,{ignoreEncryption:true}):null;{for(let i=0;i<f.legs.length;i++){const im=await fget('mbimg'+i);
    if(im){const jpg=await out.embedJpg(im),pg=out.addPage([595.28,841.89]),k=Math.min(555/jpg.width,800/jpg.height),w=jpg.width*k,h=jpg.height*k;pg.drawImage(jpg,{x:(595.28-w)/2,y:841.89-20-h,width:w,height:h})}
-   else if(md){const T=await add(md,0);drawMB(T,f.legs[i],T.pg)}}}}   // une feuille M&B par leg, avant l'intercalaire Mass & Balance
+   else if(md){const T=await add(md,0);if(mbt==='DA40D')drawMB(T,f.legs[i],T.pg);else drawMB2(T,f.legs[i],T.pg,mbt)}}}}   // une feuille M&B par leg, avant l'intercalaire Mass & Balance
  await add(tpl,11);                                             // Mass & Balance threat and conclusion
  {const pb=await fget('perftpl');if(pb){await perfModel();const pd=await PDFDocument.load(pb,{ignoreEncryption:true});for(const l of f.legs){let R=null;try{R=perfCalc(l)}catch(e){}drawPerf(await add(pd,0),l,R)}}}   // une feuille PART-CAT Performances par leg
  await add(tpl,12);                                             // Performances threat and conclusion
@@ -1191,6 +1315,18 @@ async function exportPdf(mode){try{const bytes=await buildPdf();window.__lastPdf
   dl(blob,pdfName());const m=missing();if(m.length)toast('PDF créé. Il manque encore : '+m.slice(0,3).join(', ')+(m.length>3?'…':''))}
  catch(x){if(x.message==='modeles'){go('set');toast('Charge d\'abord les deux modèles PDF de l\'école')}else{console.error(x);toast('Erreur pendant la création du PDF : '+x.message)}}}
 
+
+// ----- écran d'accueil : image choisie sur la tablette (gardée sur l'appareil), fondu, choix du mode -----
+async function homeBg(){try{const b=await fget('homebg');const el=$('#hbg');if(b){const u=URL.createObjectURL(new Blob([b],{type:'image/jpeg'}));el.style.backgroundImage=`url("${u}")`}else el.style.backgroundImage='';$('#hbgdel').hidden=!b}catch(e){}}
+function homeShow(){const h=$('#home');h.classList.remove('out','in');void h.offsetWidth;homeBg().then(()=>requestAnimationFrame(()=>h.classList.add('in')))}
+function homeHide(){const h=$('#home');h.classList.add('out');scrollTo(0,0)}
+$('#hlogo').innerHTML=(document.querySelector('header .brand svg')||{}).outerHTML||'';
+$('#f_homebg').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
+ try{const u=URL.createObjectURL(file),im=new Image();await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;im.src=u});
+  const k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));await fput('homebg',await bl.arrayBuffer());homeShow()}
+ catch(x){toast('Image illisible')}});
+homeShow();
 document.getElementById('appv').textContent='v'+APPV;refreshHave().then(render);render();window.md5=md5;
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
  // nouvelle version installée : rechargement automatique une fois
