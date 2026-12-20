@@ -136,7 +136,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='42';
+const KEY='ff-v2',APPV='43';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['perf','Performances'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -664,7 +664,8 @@ function pibIds(o,acc=[]){if(Array.isArray(o))o.forEach(x=>pibIds(x,acc));else i
 // PIB mis en page par l'app à partir des données de SOFIA (même contenu que le PDF du site : en-tête, puis NOTAM par aérodrome et en route)
 const PIBCAT={aerodromes_services:'AERODROMES AND SERVICES',aire_mouvement:'MOVEMENT AREA',aire_trafic:'APRON',balisage:'LIGHTING',aides_atter_instal_radionav_GNSS:'LANDING AIDS, RADIO NAVIGATION AND GNSS',procedures:'PROCEDURES',organisation_espace_services_circulation:'AIRSPACE ORGANISATION AND AIR TRAFFIC SERVICES',meteorologie_equipements:'METEOROLOGY',reglementation_espace_aerien:'AIRSPACE REGULATIONS AND RESTRICTIONS',avertissements_navigation:'NAVIGATION WARNINGS',obstacles:'OBSTACLES',autres_info:'OTHER INFORMATION',organisation_espace_procedures:'AIRSPACE ORGANISATION AND PROCEDURES',services_circulation_aerienne_VOLMET:'AIR TRAFFIC SERVICES AND VOLMET',installations_com_surveillance:'COMMUNICATION AND SURVEILLANCE FACILITIES',GNSS_installations_radionav:'GNSS AND RADIO NAVIGATION FACILITIES'};
 function pibList(o,acc=[]){if(Array.isArray(o))o.forEach(x=>pibList(x,acc));else if(o&&typeof o==='object'){if(o.nof&&o.id!=null)acc.push(o);else Object.values(o).forEach(v=>{if(v&&typeof v==='object')pibList(v,acc)})}return acc}
-async function pibPdf(pib,P){const{PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.create(),F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
+let pibSupAt={};   // page du PIB (index) -> SUP AIP cités par les NOTAM qui finissent sur cette page
+async function pibPdf(pib,P){pibSupAt={};const{PDFDocument,StandardFonts,rgb}=PDFLib,doc=await PDFDocument.create(),F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
  const W=595.28,H=841.89,M=40;let pg,y;const np=()=>{pg=doc.addPage([W,H]);y=H-M};np();
  const line=(t,o={})=>{const f=o.b?B:F,sz=o.s||8.5,lh=sz*1.3,mw=W-2*M-(o.x||0);clean(t).split('\n').forEach(par=>{let cur='';const out=[];par.split(' ').forEach(w=>{const tt=cur?cur+' '+w:w;if(f.widthOfTextAtSize(tt,sz)>mw&&cur){out.push(cur);cur=w}else cur=tt});out.push(cur);
    out.forEach(l=>{if(y-lh<M){np()}y-=lh;pg.drawText(l,{x:M+(o.x||0),y,size:sz,font:f,color:rgb(0,0,0)})})})};
@@ -675,7 +676,8 @@ async function pibPdf(pib,P){const{PDFDocument,StandardFonts,rgb}=PDFLib,doc=awa
  rule();
  const nt=n=>{gap(3);line(`${n.nof}-${n.series}${String(n.number).padStart(4,'0')}/${n.year}`,{b:1,s:8.5});line(`FROM: ${n.startValidityFormat||fmt(n.startValidity)} TO: ${n.endValidityFormat||fmt(n.endValidity)}${n.estimation?' EST':''}`,{s:8});
    if(n.itemD)line('D) '+n.itemD,{s:8});line('A) '+n.itemA,{s:8});const q=n.qLine||{};line(`Q) ${q.fir} / Q${q.code23}${q.code45} / ${q.traffic} / ${q.purpose} / ${q.scope} / ${String(q.lower).padStart(3,'0')}/${String(q.upper).padStart(3,'0')} / ${n.coordinates}${String(n.radius).padStart(3,'0')}`,{s:8});
-   line('E) '+(n.itemE||''),{s:8});if(n.itemF)line('F) '+n.itemF+(n.itemG?'   G) '+n.itemG:''),{s:8})};
+   line('E) '+(n.itemE||''),{s:8});if(n.itemF)line('F) '+n.itemF+(n.itemG?'   G) '+n.itemG:''),{s:8});
+   const pi=doc.getPageCount()-1;supRefs((n.itemE||'')+' '+(n.itemF||'')+' '+(n.itemG||'')).forEach(r=>{(pibSupAt[pi]=pibSupAt[pi]||[]);if(!pibSupAt[pi].includes(r))pibSupAt[pi].push(r)})};
  const ad=(title,a)=>{if(!a||!a.code)return;gap(6);line(title,{b:1,s:10});line(a.code+' '+(a.name||''),{b:1,s:9});let any=false;
    Object.keys(PIBCAT).forEach(k=>{const L=pibList(a[k]||[]);if(!L.length)return;any=true;gap(3);line(PIBCAT[k],{b:1,s:8.5});L.forEach(nt)});if(!any)line('NIL',{s:8});rule()};
  const L=pib.listnotams||{};ad('DEPARTURE AERODROME',L.ADDep);ad('DESTINATION AERODROME',L.ADDes);(L.ADDeg||[]).forEach(a=>ad('ALTERNATE AERODROME',a));(L.ADSur||[]).forEach(a=>ad('EN-ROUTE AERODROME',a));
@@ -699,7 +701,7 @@ async function fetchNotam(set){const P=pibParams();if(P.route.length<2){set('not
  const u=new Uint8Array(b.byteLength?b:new ArrayBuffer(4));
  let pdf=b,src='SOFIA';if(String.fromCharCode(u[0],u[1],u[2],u[3])!=='%PDF'){captured.sofia_pib_pdf_reponse=new TextDecoder().decode(u.slice(0,8000));pdf=await pibPdf(pib,P);src='app'}
  const doc=await PDFLib.PDFDocument.load(pdf,{ignoreEncryption:true});await fput('pibpdf',pdf);
- S.flight.notam={nb,src,pages:doc.getPageCount(),route:[P.route[0],P.route[P.route.length-1]].join('-'),alt:P.alt,time:new Date().toISOString().slice(11,16)+' UTC',sup:supRefs(JSON.stringify(pib))};save();
+ S.flight.notam={nb,src,pages:doc.getPageCount(),route:[P.route[0],P.route[P.route.length-1]].join('-'),alt:P.alt,time:new Date().toISOString().slice(11,16)+' UTC',sup:supRefs(JSON.stringify(pib)),supAt:src==='app'?pibSupAt:{}};save();
  set('notam','ok',`${nb} NOTAM, PIB de ${S.flight.notam.pages} pages (${P.route.join(' → ')}, ${P.alt.length} dégagements)`)}
 async function runNotam(){const set=(k,s2,m)=>{task[k]={s:s2,m};if(tab==='data')render()};try{await fetchNotam(set)}catch(x){set('notam','ko',x.message)}}
 function loadJs(src){return new Promise((ok,ko)=>{if(window.JSZip)return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>ko(new Error('fichier jszip.min.js absent du dépôt GitHub'));document.head.appendChild(e)})}
@@ -1127,7 +1129,7 @@ async function supOpen(num){const x=(S.flight.supCand||[]).find(y=>y.num===num);
 function supHtml(){const f=S.flight,c=f.supCand,t=task.sup;return `<div style="margin-top:14px;border-top:1px solid #182030;padding-top:12px"><div class="row" style="align-items:center"><b class="grow">SUP AIP</b><button class="btn sm" data-a="supfetch">${c?'Relire la liste du SIA':'Chercher les SUP AIP'}</button></div>
  ${t?`<p class="note">${esc(t.m||'')}</p>`:'<p class="note">L\'app lit la liste des SUP AIP métropole du SIA et garde ceux cités dans les NOTAM du PIB ou qui nomment un aérodrome du vol. Tu choisis ensuite ceux à insérer dans le dossier, après le PIB.</p>'}
  ${c&&c.length?c.map(x=>`<div class="check"><input type="checkbox" data-p="flight.supSel.${x.num.replace('/','_')}" data-r="1" ${(f.supSel||{})[x.num.replace('/','_')]?'checked':''}><span class="grow"><b>SUP ${esc(x.num)}</b> ${esc(x.title)}<small style="display:block">${x.from?'du '+esc(x.from)+' au '+esc(x.to):''} · ${esc(x.why.join(' · '))}${x.valid?'':' · pas en vigueur le jour du vol'}</small></span><button class="btn sm" data-a="supopen" data-num="${esc(x.num)}">Voir</button></div>`).join(''):c?'<p class="note">Aucun SUP AIP ne concerne ce vol.</p>':''}</div>`}
-async function supPages(out,PDFDocument){const f=S.flight;for(const x of f.supCand||[]){if(!(f.supSel||{})[x.num.replace('/','_')])continue;try{const b=await supPdf(x),d=await PDFDocument.load(b,{ignoreEncryption:true});(await out.copyPages(d,d.getPageIndices())).forEach(pg=>out.addPage(pg))}catch(e){toast('SUP '+x.num+' non inséré : '+e.message)}}}
+async function supPages(out,PDFDocument,only,done){const f=S.flight;for(const x of f.supCand||[]){if(!(f.supSel||{})[x.num.replace('/','_')]||(only&&!only.includes(x.num))||done.has(x.num))continue;done.add(x.num);try{const b=await supPdf(x),d=await PDFDocument.load(b,{ignoreEncryption:true});(await out.copyPages(d,d.getPageIndices())).forEach(pg=>out.addPage(pg))}catch(e){toast('SUP '+x.num+' non inséré : '+e.message)}}}
 async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
  const fb=await fget('folder'),pb=await fget('fpl');if(!fb||!pb)throw new Error('modeles');
  const tpl=await PDFDocument.load(fb,{ignoreEncryption:true}),fp=await PDFDocument.load(pb,{ignoreEncryption:true}),out=await PDFDocument.create();
@@ -1139,8 +1141,10 @@ async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
  const fu=await fget('fuel'),fuDoc=fu?await PDFDocument.load(fu,{ignoreEncryption:true}):null;
  {const d=f.dossier,b=d&&d.pages?await fget('wxpdf'):null;if(b){const wd=await PDFDocument.load(b,{ignoreEncryption:true});(await out.copyPages(wd,wd.getPageIndices())).forEach(pg=>out.addPage(pg))}}   // dossier météo Aeroweb
  for(const l of f.legs)drawWeather(await add(tpl,2),l);         // une page Weather par leg
- {const pb=await fget('pibpdf');if(pb){const pd=await PDFDocument.load(pb,{ignoreEncryption:true});(await out.copyPages(pd,pd.getPageIndices())).forEach(pg=>out.addPage(pg))}
-  await supPages(out,PDFDocument);   // SUP AIP choisis, juste après le PIB
+ {const pb=await fget('pibpdf'),done=new Set(),at=(f.notam&&f.notam.supAt)||{};
+  if(pb){const pd=await PDFDocument.load(pb,{ignoreEncryption:true}),pgs=await out.copyPages(pd,pd.getPageIndices());
+   for(let i=0;i<pgs.length;i++){out.addPage(pgs[i]);await supPages(out,PDFDocument,at[i]||[],done)}}   // chaque SUP choisi juste après la page du NOTAM qui le cite
+  await supPages(out,PDFDocument,null,done);   // SUP choisis restants (repérés par leur titre) : à la fin du PIB
   await add(tpl,3)}   // PIB d'abord, puis la page NOTAMs de l'école (threat and conclusion), laissée vierge
  {const cache={},charts=async(icao,alt)=>{const idx=vacPages(icao,alt);if(!idx.length)return;if(!(icao in cache)){const b=await fget('vac_'+icao);cache[icao]=b?await PDFDocument.load(b,{ignoreEncryption:true}):null}
    const d=cache[icao];if(d)(await out.copyPages(d,idx.filter(i=>i<d.getPageCount()))).forEach(pg=>out.addPage(pg))};
