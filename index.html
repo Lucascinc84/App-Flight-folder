@@ -136,7 +136,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='38';
+const KEY='ff-v2',APPV='39';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['perf','Performances'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -235,6 +235,8 @@ V.init=()=>{const f=S.flight,a=plane();return `
 <div class="card"><h2>Operator</h2><div class="grid w">${F('Safety bulletin','flight.bulletin',{ph:'Reviewed (BSV 39 - 40)'})}</div></div>
 <div class="card"><h2>Aérodromes en route <small>pour les NOTAM</small></h2><div class="grid w">${F('Codes OACI séparés par des espaces','flight.enroute',{up:1,ph:'LFTF LFMQ'})}</div>
  <p class="note">Envoyés à SOFIA comme dégagements : leurs NOTAM figurent dans le PIB, utiles en cas de déroutement.</p></div>
+<div class="card"><h2>Altitude de croisière <small>pour les performances</small></h2><div class="grid">${f.legs.map((l,i)=>F('Leg '+(i+1)+(l.dep||l.dest?' · '+esc(l.dep||'?')+' → '+esc(l.dest||'?'):'')+' (ft)','flight.legs.'+i+'.cruiseAlt',{mode:'numeric',ph:'4500'})).join('')}</div>
+ <p class="note">Sert seulement à la TAS de croisière (70 %). Le niveau du plan de vol reste « VFR ». Les legs ajoutés à l'étape Legs apparaissent ici.</p></div>
 `};
 
 function statusCard(){const m=missing();return `<div class="card"><h2>État du dossier</h2>
@@ -979,14 +981,14 @@ const hwOf=(c,qfu)=>c.wd==null||!c.ws||qfu==null||isNaN(qfu)?0:Math.round(c.ws*M
 function perfRwys(icao,c){const a=(S.flight.ad||{})[icao]||{},R=(a.rwy||'').split(/[,;\s]+/).filter(Boolean),Q=(a.qfu||'').split(/[,;\s]+/).filter(Boolean),D=a.dist||{};
  return R.map((r,i)=>{const d=D[r]||{},q=Q[i]!=null?+Q[i]:+r.slice(0,2)*10;return{r,qfu:q,hw:hwOf(c,q),tora:+d.tora||null,toda:+d.toda||null,asda:+d.asda||null,lda:+d.lda||null}})}
 const inUse=rw=>rw.length?rw.slice().sort((a,b)=>b.hw-a.hw||(b.lda||b.tora||0)-(a.lda||a.tora||0))[0]:null;
-function cruiseAlt(l){const s=String(l.level||'').toUpperCase();let k=s.match(/FL\s*(\d{2,3})/);if(k)return +k[1]*100;k=s.match(/^A\s*(\d{3})$/);if(k)return +k[1]*100;k=s.match(/(\d{3,5})/);return k?+k[1]:null}
+function cruiseAlt(l){const ca=num(l.cruiseAlt);if(ca!=null&&ca>0)return Math.round(ca);const s=String(l.level||'').toUpperCase();let k=s.match(/FL\s*(\d{2,3})/);if(k)return +k[1]*100;k=s.match(/^A\s*(\d{3})$/);if(k)return +k[1]*100;k=s.match(/(\d{3,5})/);return k?+k[1]:null}
 function perfCalc(l){const M=PM&&PM.charts;if(!M)return null;const ok=c=>/^[A-Z]{4}$/.test(c||'');if(!ok(l.dep))return null;
  const R={notes:[],legs:l},mb=mbCalc(l),tom=mb?mb.tom:1150,lm=mb?mb.lm:1150;R.tom=tom;R.lm=lm;if(!mb)R.notes.push('Masse et centrage incomplet : calcul à 1150 kg');
  const C=(['dep','dest','alt1','alt2']).reduce((o,k)=>{if(ok(l[k]))o[k]=perfCond(l[k]);return o},{});R.cond=C;
  Object.values(C).forEach(c=>{if(c.elev==null)R.notes.push(c.icao+' : altitude terrain inconnue (VAC non lue), 0 ft pris');if(!c.metar)R.notes.push(c.icao+' : pas de METAR, atmosphère standard et vent nul')});
  const d=C.dep;R.dep={c:d,rw:perfRwys(l.dep,d).map(r=>({...r,tor:PF.run(M.tor,d.pa,d.oat,tom,r.hw),tod:PF.run(M.tod,d.pa,d.oat,tom,r.hw)}))};R.dep.use=inUse(R.dep.rw);
  R.toc=PF.run(M.toc,d.pa,d.oat,tom);R.crc=PF.run(M.crc,d.pa,d.oat,tom);
- const ca=cruiseAlt(l);R.cruiseAlt=ca!=null?ca:3000;if(ca==null)R.notes.push('Niveau de croisière non saisi (Legs) : TAS calculée à 3000 ft');
+ const ca=cruiseAlt(l);R.cruiseAlt=ca!=null?ca:3000;if(ca==null)R.notes.push('Altitude de croisière non saisie (étape Vol) : TAS calculée à 3000 ft');
  R.tas=PF.tas(M.tas,R.cruiseAlt,d.disa,70);R.ff=PF.ff(M.ff,70);
  ['dest','alt1','alt2'].forEach(k=>{const c=C[k];if(!c)return;const rw=perfRwys(l[k],c).map(r=>({...r,ld:PF.run(M.ld,c.pa,c.oat,lm,r.hw),ldr:PF.run(M.ldr,c.pa,c.oat,lm,r.hw),ldu:PF.run(M.ldu,c.pa,c.oat,lm,r.hw),ldru:PF.run(M.ldru,c.pa,c.oat,lm,r.hw)}));R[k]={c,rw,use:inUse(rw)}});
  if(C.dest)R.ga=PF.run(M.toc,C.dest.pa,C.dest.oat,lm);
