@@ -136,7 +136,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='41';
+const KEY='ff-v2',APPV='42';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['perf','Performances'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -291,7 +291,8 @@ ${awLists?`<div class="card"><h2>Dossier de vol Aeroweb <small>un seul pour tout
  <p class="note">${f.dossier&&f.dossier.pages?f.dossier.pages+' pages téléchargées, placées dans le PDF avant la page Weather.':'Aucun dossier téléchargé pour l\'instant.'} Options de base de ton compte Aeroweb, avec le domaine EUROC ajouté.</p></div>`:''}
 ${Object.keys(f.wx||{}).length?`<div class="card"><h2>METAR et TAF <small>${esc(f.wxTime||'')}</small></h2>${[...new Set(f.legs.flatMap(l=>ROLES.map(r=>l[r[0]]).filter(Boolean)))].map(c=>{const w=f.wx[c];return `<div class="check"><span style="width:60px;font-weight:700">${esc(c)}</span><span class="grow fplmsg" style="border:0;background:none;padding:0">${w&&(w.metar||w.taf)?esc([w.metar,w.taf].filter(Boolean).join('\n')).replace(/\n/g,'<br>'):'<span class="pill no">pas de METAR ni de TAF</span>'}</span></div>`}).join('')}</div>`:''}
 <div class="card"><h2>NOTAM <small>PIB route SOFIA, en anglais</small> <button class="btn sm" data-a="runnotam">Redemander</button></h2>
- ${(()=>{const P=pibParams(),n=f.notam;return `<p class="note" style="margin:0 0 10px">Route ${esc(P.route.join(' → ')||'?')} · dégagements SOFIA ${esc(P.alt.join(', ')||'aucun')} · VFR · FL ${P.fl_lower} à ${P.fl_upper} · rayon ${P.radiusAD} NM · demi-largeur ${P.width} NM · durée ${P.duration.slice(0,2)} h</p>${n&&n.pages?`<div class="check"><span class="grow">${n.nb} NOTAM · PIB de ${n.pages} pages${n.src==='app'?' (mis en page par l\'app)':''} · ${esc(n.time||'')}${n.sup&&n.sup.length?'<small>SUP AIP cités : '+esc(n.sup.join(', '))+'</small>':''}</span><button class="btn sm" data-a="openpib">Lire</button></div>`:'<p class="note">Pas encore de PIB.</p>'}`})()}</div>
+ ${(()=>{const P=pibParams(),n=f.notam;return `<p class="note" style="margin:0 0 10px">Route ${esc(P.route.join(' → ')||'?')} · dégagements SOFIA ${esc(P.alt.join(', ')||'aucun')} · VFR · FL ${P.fl_lower} à ${P.fl_upper} · rayon ${P.radiusAD} NM · demi-largeur ${P.width} NM · durée ${P.duration.slice(0,2)} h</p>${n&&n.pages?`<div class="check"><span class="grow">${n.nb} NOTAM · PIB de ${n.pages} pages${n.src==='app'?' (mis en page par l\'app)':''} · ${esc(n.time||'')}${n.sup&&n.sup.length?'<small>SUP AIP cités : '+esc(n.sup.join(', '))+'</small>':''}</span><button class="btn sm" data-a="openpib">Lire</button></div>`:'<p class="note">Pas encore de PIB.</p>'}`})()}
+ ${supHtml()}</div>
 <div class="card"><h2>Cartes VAC <small>atlas VAC du SIA, cycle en vigueur</small> <button class="btn sm" data-a="runvac">Télécharger à nouveau</button></h2>
  ${flightIcaos().map(c=>{const v=(S.vac||{})[c];return `<div class="check"><span style="width:60px;font-weight:700">${esc(c)}</span><span class="grow">${v?`<small>${v.pages} pages · ${esc(v.cycle.replace(/_/g,' '))}</small><span class="row" style="gap:6px;margin-top:6px">${v.kinds.map((k,i)=>{const on=vacPages(c,altOnly(c)).includes(i);return `<button class="btn sm ${on?'on':''}" style="height:32px;padding:0 9px;${on?'':'opacity:.45'}" data-a="vacpg" data-icao="${esc(c)}" data-i="${i}">${i+1} · ${k}</button>`}).join('')}</span>`:'<span class="pill no">pas encore téléchargée</span>'}</span>${v?`<button class="btn sm" data-a="openvac" data-icao="${esc(c)}">Lire</button>`:''}<button class="btn sm" data-a="pickvac" data-icao="${esc(c)}">Importer</button></div>`}).join('')||'<p class="note">Saisis d\'abord les aérodromes à l\'étape Legs.</p>'}
  <p class="note">Par défaut : pages 1, 2 et 3 pour le départ et l'arrivée ; pages 1 et 2 pour les dégagements. Chaque pastille est une page de la VAC : allumée, elle va dans le dossier ; touche-la pour l'ajouter ou la retirer. « Importer » sert si le téléchargement échoue.</p></div>
@@ -413,6 +414,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(a==='pick_perft'){$('#f_perft').click();return}
  else if(a==='pick_perfm'){$('#f_perfm').click();return}
  else if(a==='perfcharts'){perfChartsExport();return}
+ else if(a==='supfetch'){fetchSup();return}
+ else if(a==='supopen'){supOpen(b.dataset.num);return}
  else if(a==='pwnear'){nearMetar(b.dataset.icao).then(c=>{render();toast(b.dataset.icao+' : METAR de '+c.id+' à '+Math.round(c.nm)+' NM')}).catch(x=>toast(x.message));return}
  else if(a==='pwmodel'){modelWind(b.dataset.icao).then(()=>{render();toast(b.dataset.icao+' : vent du modèle à l\'heure du vol')}).catch(x=>toast('Vent modèle : '+x.message));return}
  else if(a==='pwdel'){delete (S.flight.pw||{})[b.dataset.icao];pwTried[b.dataset.icao]=1}
@@ -696,7 +699,7 @@ async function fetchNotam(set){const P=pibParams();if(P.route.length<2){set('not
  const u=new Uint8Array(b.byteLength?b:new ArrayBuffer(4));
  let pdf=b,src='SOFIA';if(String.fromCharCode(u[0],u[1],u[2],u[3])!=='%PDF'){captured.sofia_pib_pdf_reponse=new TextDecoder().decode(u.slice(0,8000));pdf=await pibPdf(pib,P);src='app'}
  const doc=await PDFLib.PDFDocument.load(pdf,{ignoreEncryption:true});await fput('pibpdf',pdf);
- S.flight.notam={nb,src,pages:doc.getPageCount(),route:[P.route[0],P.route[P.route.length-1]].join('-'),alt:P.alt,time:new Date().toISOString().slice(11,16)+' UTC',sup:[...new Set((JSON.stringify(pib).match(/(?:SUP\s*AIP|AIP\s*SUP)\s*(?:N[O°]?\.?\s*)?\d{1,3}\s*\/\s*\d{2,4}/gi)||[]).map(x=>'SUP AIP '+x.match(/\d{1,3}\s*\/\s*\d{2,4}/)[0].replace(/\s/g,'')))]};save();
+ S.flight.notam={nb,src,pages:doc.getPageCount(),route:[P.route[0],P.route[P.route.length-1]].join('-'),alt:P.alt,time:new Date().toISOString().slice(11,16)+' UTC',sup:supRefs(JSON.stringify(pib))};save();
  set('notam','ok',`${nb} NOTAM, PIB de ${S.flight.notam.pages} pages (${P.route.join(' → ')}, ${P.alt.length} dégagements)`)}
 async function runNotam(){const set=(k,s2,m)=>{task[k]={s:s2,m};if(tab==='data')render()};try{await fetchNotam(set)}catch(x){set('notam','ko',x.message)}}
 function loadJs(src){return new Promise((ok,ko)=>{if(window.JSZip)return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>ko(new Error('fichier jszip.min.js absent du dépôt GitHub'));document.head.appendChild(e)})}
@@ -1099,6 +1102,32 @@ V.perf=()=>{const f=S.flight,l=cur();if(!PM)return `<div class="card"><h2>Perfor
  <div class="row"><button class="btn sm" data-a="perfcharts">PDF des abaques tracés</button></div>
  ${have.perft?'':'<p class="note">La feuille PART-CAT Performances n\'est pas chargée (Réglages) : elle ne sera pas dans le dossier.</p>'}</div>`};
 
+
+// ===== SUP AIP : liste du SIA, repérage de ceux qui concernent le vol, choix avant insertion dans le dossier =====
+const SUP_LIST='https://www.sia.aviation-civile.gouv.fr/documents/supaip/aip/id/6';
+// « SUP AIP 123/26 », « AIP SUP 123/2026 », « SUP 045/26 » -> « 123/2026 »
+function supRefs(t){const out=new Set(),re=/\b(?:SUP\s*AIP|AIP\s*SUP|SUP)\s*(?:N[O°]?\.?\s*)?(\d{1,3})\s*\/\s*(\d{4}|\d{2})\b/gi;let m;while((m=re.exec(t||'')))out.add(m[1].padStart(3,'0')+'/'+(m[2].length===2?'20'+m[2]:m[2]));return[...out]}
+function supParse(html){const re=/href="([^"]*\/documents\/download\/f\/d\/(\d+)\/?)"/g,hits=[];let m;while((m=re.exec(html)))if(!hits.length||hits[hits.length-1].id!==m[2])hits.push({id:m[2],href:m[1],i:m.index});
+ const strip=h=>h.replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/&#0?39;|&apos;/g,"'").replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim(),out=[];
+ hits.forEach((h,k)=>{const seg=strip(html.slice(h.i,k+1<hits.length?hits[k+1].i:h.i+4000)),n=seg.match(/\b(\d{3})\/(\d{4})\b/);if(!n)return;const v=seg.match(/Valide du\s*(\d{4}-\d{2}-\d{2})\s*au\s*(\d{4}-\d{2}-\d{2})/i);
+  let title=seg.slice(seg.indexOf(n[0])+n[0].length).replace(/^[\s:\-–]+/,'');const vi=title.search(/Valide du/i);if(vi>=0)title=title.slice(0,vi);
+  const url=h.href.startsWith('http')?h.href:'https://www.sia.aviation-civile.gouv.fr'+(h.href.startsWith('/')?'':'/')+h.href;
+  if(!out.some(x=>x.num===n[0]))out.push({num:n[0],id:h.id,url,title:title.trim().slice(0,220),from:v?v[1]:'',to:v?v[2]:'',vfr:/\bVFR\b/.test(seg.slice(-60))})});return out}
+async function fetchSup(){const f=S.flight;task.sup={s:'run',m:'lecture de la liste du SIA…'};render();
+ try{const r=await relay(SUP_LIST);const h=await r.text();captured.sia_sup=h;const list=supParse(h);if(!list.length)throw new Error('liste SIA illisible');S.supList={time:new Date().toISOString(),list};
+  const cited=new Set((f.notam&&f.notam.sup||[]).map(x=>x.replace(/^SUP AIP\s*/,'')).flatMap(supRefs).concat((f.notam&&f.notam.sup||[]).filter(x=>/^\d{3}\/\d{4}$/.test(x))));
+  const codes=flightIcaos().concat((f.enroute||'').toUpperCase().split(/[^A-Z]+/).filter(c=>/^[A-Z]{4}$/.test(c))),day=f.dof||new Date().toISOString().slice(0,10);
+  f.supCand=list.map(x=>{const why=[];if(cited.has(x.num))why.push('cité dans les NOTAM');const ic=codes.filter(c=>x.title.toUpperCase().includes(c));if(ic.length)why.push('mentionne '+ic.join(', '));
+   const valid=!x.from||(x.from<=day&&(!x.to||x.to>=day));return why.length&&(valid||cited.has(x.num))?{...x,why,valid}:null}).filter(Boolean);
+  f.supSel=f.supSel||{};save();task.sup={s:'ok',m:list.length+' SUP AIP dans la liste du SIA · '+f.supCand.length+' concernent le vol'}}
+ catch(x){task.sup={s:'ko',m:x.message}}render()}
+async function supPdf(x){const k='sup_'+x.num.replace('/','_');let b=await fget(k).catch(()=>null);if(b)return b;const r=await relay(x.url);b=await r.bytes();
+ if(r.status!==200||b.byteLength<500||new TextDecoder().decode(new Uint8Array(b.slice(0,5)))!=='%PDF-')throw new Error('PDF du SUP '+x.num+' non reçu');await fput(k,b);return b}
+async function supOpen(num){const x=(S.flight.supCand||[]).find(y=>y.num===num);if(!x)return;try{toast('Téléchargement du SUP '+num+'…');const b=await supPdf(x),u=URL.createObjectURL(new Blob([b],{type:'application/pdf'})),l=document.createElement('a');l.href=u;l.target='_blank';document.body.appendChild(l);l.click();l.remove()}catch(e){toast(e.message)}}
+function supHtml(){const f=S.flight,c=f.supCand,t=task.sup;return `<div style="margin-top:14px;border-top:1px solid #182030;padding-top:12px"><div class="row" style="align-items:center"><b class="grow">SUP AIP</b><button class="btn sm" data-a="supfetch">${c?'Relire la liste du SIA':'Chercher les SUP AIP'}</button></div>
+ ${t?`<p class="note">${esc(t.m||'')}</p>`:'<p class="note">L\'app lit la liste des SUP AIP métropole du SIA et garde ceux cités dans les NOTAM du PIB ou qui nomment un aérodrome du vol. Tu choisis ensuite ceux à insérer dans le dossier, après le PIB.</p>'}
+ ${c&&c.length?c.map(x=>`<div class="check"><input type="checkbox" data-p="flight.supSel.${x.num.replace('/','_')}" data-r="1" ${(f.supSel||{})[x.num.replace('/','_')]?'checked':''}><span class="grow"><b>SUP ${esc(x.num)}</b> ${esc(x.title)}<small style="display:block">${x.from?'du '+esc(x.from)+' au '+esc(x.to):''} · ${esc(x.why.join(' · '))}${x.valid?'':' · pas en vigueur le jour du vol'}</small></span><button class="btn sm" data-a="supopen" data-num="${esc(x.num)}">Voir</button></div>`).join(''):c?'<p class="note">Aucun SUP AIP ne concerne ce vol.</p>':''}</div>`}
+async function supPages(out,PDFDocument){const f=S.flight;for(const x of f.supCand||[]){if(!(f.supSel||{})[x.num.replace('/','_')])continue;try{const b=await supPdf(x),d=await PDFDocument.load(b,{ignoreEncryption:true});(await out.copyPages(d,d.getPageIndices())).forEach(pg=>out.addPage(pg))}catch(e){toast('SUP '+x.num+' non inséré : '+e.message)}}}
 async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
  const fb=await fget('folder'),pb=await fget('fpl');if(!fb||!pb)throw new Error('modeles');
  const tpl=await PDFDocument.load(fb,{ignoreEncryption:true}),fp=await PDFDocument.load(pb,{ignoreEncryption:true}),out=await PDFDocument.create();
@@ -1111,6 +1140,7 @@ async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
  {const d=f.dossier,b=d&&d.pages?await fget('wxpdf'):null;if(b){const wd=await PDFDocument.load(b,{ignoreEncryption:true});(await out.copyPages(wd,wd.getPageIndices())).forEach(pg=>out.addPage(pg))}}   // dossier météo Aeroweb
  for(const l of f.legs)drawWeather(await add(tpl,2),l);         // une page Weather par leg
  {const pb=await fget('pibpdf');if(pb){const pd=await PDFDocument.load(pb,{ignoreEncryption:true});(await out.copyPages(pd,pd.getPageIndices())).forEach(pg=>out.addPage(pg))}
+  await supPages(out,PDFDocument);   // SUP AIP choisis, juste après le PIB
   await add(tpl,3)}   // PIB d'abord, puis la page NOTAMs de l'école (threat and conclusion), laissée vierge
  {const cache={},charts=async(icao,alt)=>{const idx=vacPages(icao,alt);if(!idx.length)return;if(!(icao in cache)){const b=await fget('vac_'+icao);cache[icao]=b?await PDFDocument.load(b,{ignoreEncryption:true}):null}
    const d=cache[icao];if(d)(await out.copyPages(d,idx.filter(i=>i<d.getPageCount()))).forEach(pg=>out.addPage(pg))};
