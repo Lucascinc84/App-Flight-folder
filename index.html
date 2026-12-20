@@ -136,7 +136,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='43';
+const KEY='ff-v2',APPV='44';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['perf','Performances'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -1121,7 +1121,7 @@ async function fetchSup(){const f=S.flight;task.sup={s:'run',m:'lecture de la li
   const codes=flightIcaos().concat((f.enroute||'').toUpperCase().split(/[^A-Z]+/).filter(c=>/^[A-Z]{4}$/.test(c))),day=f.dof||new Date().toISOString().slice(0,10);
   f.supCand=list.map(x=>{const why=[];if(cited.has(x.num))why.push('cité dans les NOTAM');const ic=codes.filter(c=>x.title.toUpperCase().includes(c));if(ic.length)why.push('mentionne '+ic.join(', '));
    const valid=!x.from||(x.from<=day&&(!x.to||x.to>=day));return why.length&&(valid||cited.has(x.num))?{...x,why,valid}:null}).filter(Boolean);
-  f.supSel=f.supSel||{};save();task.sup={s:'ok',m:list.length+' SUP AIP dans la liste du SIA · '+f.supCand.length+' concernent le vol'}}
+  f.supSel=f.supSel||{};f.supCand.forEach(x=>{const k=x.num.replace('/','_');if(f.supSel[k]===undefined&&x.why.includes('cité dans les NOTAM'))f.supSel[k]=true});save();task.sup={s:'ok',m:list.length+' SUP AIP dans la liste du SIA · '+f.supCand.length+' concernent le vol'}}
  catch(x){task.sup={s:'ko',m:x.message}}render()}
 async function supPdf(x){const k='sup_'+x.num.replace('/','_');let b=await fget(k).catch(()=>null);if(b)return b;const r=await relay(x.url);b=await r.bytes();
  if(r.status!==200||b.byteLength<500||new TextDecoder().decode(new Uint8Array(b.slice(0,5)))!=='%PDF-')throw new Error('PDF du SUP '+x.num+' non reçu');await fput(k,b);return b}
@@ -1129,6 +1129,10 @@ async function supOpen(num){const x=(S.flight.supCand||[]).find(y=>y.num===num);
 function supHtml(){const f=S.flight,c=f.supCand,t=task.sup;return `<div style="margin-top:14px;border-top:1px solid #182030;padding-top:12px"><div class="row" style="align-items:center"><b class="grow">SUP AIP</b><button class="btn sm" data-a="supfetch">${c?'Relire la liste du SIA':'Chercher les SUP AIP'}</button></div>
  ${t?`<p class="note">${esc(t.m||'')}</p>`:'<p class="note">L\'app lit la liste des SUP AIP métropole du SIA et garde ceux cités dans les NOTAM du PIB ou qui nomment un aérodrome du vol. Tu choisis ensuite ceux à insérer dans le dossier, après le PIB.</p>'}
  ${c&&c.length?c.map(x=>`<div class="check"><input type="checkbox" data-p="flight.supSel.${x.num.replace('/','_')}" data-r="1" ${(f.supSel||{})[x.num.replace('/','_')]?'checked':''}><span class="grow"><b>SUP ${esc(x.num)}</b> ${esc(x.title)}<small style="display:block">${x.from?'du '+esc(x.from)+' au '+esc(x.to):''} · ${esc(x.why.join(' · '))}${x.valid?'':' · pas en vigueur le jour du vol'}</small></span><button class="btn sm" data-a="supopen" data-num="${esc(x.num)}">Voir</button></div>`).join(''):c?'<p class="note">Aucun SUP AIP ne concerne ce vol.</p>':''}</div>`}
+// SUP AIP cités sur chaque page du PIB : lus dans le texte même du PDF (quel que soit le PIB, ancien ou nouveau)
+async function pibPageRefs(bytes){const lib=await pdfjs(),doc=await lib.getDocument({data:new Uint8Array(bytes.slice(0)),isEvalSupported:false}).promise,at={};
+ for(let i=1;i<=doc.numPages;i++){const tc=await (await doc.getPage(i)).getTextContent();const t=tc.items.map(x=>x.str).join(' ').replace(/\s+/g,' ');const r=supRefs(t);if(r.length)at[i-1]=r}
+ S.flight.notam&&(S.flight.notam.supAt=at);return at}
 async function supPages(out,PDFDocument,only,done){const f=S.flight;for(const x of f.supCand||[]){if(!(f.supSel||{})[x.num.replace('/','_')]||(only&&!only.includes(x.num))||done.has(x.num))continue;done.add(x.num);try{const b=await supPdf(x),d=await PDFDocument.load(b,{ignoreEncryption:true});(await out.copyPages(d,d.getPageIndices())).forEach(pg=>out.addPage(pg))}catch(e){toast('SUP '+x.num+' non inséré : '+e.message)}}}
 async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
  const fb=await fget('folder'),pb=await fget('fpl');if(!fb||!pb)throw new Error('modeles');
@@ -1141,7 +1145,7 @@ async function buildPdf(){const{PDFDocument,StandardFonts}=PDFLib;
  const fu=await fget('fuel'),fuDoc=fu?await PDFDocument.load(fu,{ignoreEncryption:true}):null;
  {const d=f.dossier,b=d&&d.pages?await fget('wxpdf'):null;if(b){const wd=await PDFDocument.load(b,{ignoreEncryption:true});(await out.copyPages(wd,wd.getPageIndices())).forEach(pg=>out.addPage(pg))}}   // dossier météo Aeroweb
  for(const l of f.legs)drawWeather(await add(tpl,2),l);         // une page Weather par leg
- {const pb=await fget('pibpdf'),done=new Set(),at=(f.notam&&f.notam.supAt)||{};
+ {const pb=await fget('pibpdf'),done=new Set();let at=(f.notam&&f.notam.supAt)||{};if(pb){try{at=await pibPageRefs(pb)}catch(e){}}
   if(pb){const pd=await PDFDocument.load(pb,{ignoreEncryption:true}),pgs=await out.copyPages(pd,pd.getPageIndices());
    for(let i=0;i<pgs.length;i++){out.addPage(pgs[i]);await supPages(out,PDFDocument,at[i]||[],done)}}   // chaque SUP choisi juste après la page du NOTAM qui le cite
   await supPages(out,PDFDocument,null,done);   // SUP choisis restants (repérés par leur titre) : à la fin du PIB
