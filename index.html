@@ -134,7 +134,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='33';
+const KEY='ff-v2',APPV='34';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -642,10 +642,10 @@ async function fetchNotam(set){const P=pibParams();if(P.route.length<2){set('not
  set('notam','run','SOFIA : demande du PIB route '+P.route.join(' → ')+'…');const uuid=sofiaUuid(),SOF=SO+'/sofia',ref=SO+'/sofia/pages/prepavol.html';
  await relay(ref);await relay(SOF,{body:qenc({':operation':'postlanguage','_charset_':'UTF-8',lang:'en'}),referer:ref}).catch(()=>{});
  const req={':operation':'postNarrowRoutePibRequest',valid_from:P.valid_from,duration:P.duration,traffic:P.traffic,fl_lower:P.fl_lower,fl_upper:P.fl_upper,width:P.width,radiusAD:P.radiusAD,route:P.route,alt:P.alt,uuid,isFromSofia:'true'};
- const r=await relay(SOF,{body:qenc(req),referer:ref,accept:'application/json, text/javascript, */*; q=0.01'}),txt=await r.text();captured.sofia_pib_requete=qenc(req);captured.sofia_pib_reponse=txt.slice(0,400000);
+ const r=await relay(SOF,{body:qenc(req),referer:ref,accept:'application/json, text/javascript, */*; q=0.01'}),txt=await r.text();captured.app_version=APPV;captured.sofia_pib_requete=qenc(req);captured.sofia_pib_reponse=txt.slice(0,400000);
  let pib=null;try{const j=JSON.parse(txt);pib=JSON.parse(j['status.message'])}catch(x){}
- if(!pib){const m=/<div id="Message">([\s\S]*?)<\/div>/.exec(txt);if(m){const ta=document.createElement('textarea');ta.innerHTML=m[1];try{pib=JSON.parse(ta.value)}catch(x){}}}   // le site répond parfois par une page HTML qui contient le PIB
- if(!pib){set('notam','ko','SOFIA n\'a pas renvoyé de PIB (statut '+r.status+') : envoie le fichier de mise au point');return}
+ if(!pib){const m=/<div id="Message">([\s\S]*?)<\/div>/.exec(txt);if(m){const raw=m[1].replace(/&quot;/g,'"').replace(/&#0*39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&#(\d+);/g,(a,n)=>String.fromCharCode(+n)).replace(/&amp;/g,'&');try{pib=JSON.parse(raw)}catch(x){captured.sofia_pib_erreur_lecture=String(x.message)}}}   // le site répond parfois par une page HTML qui contient le PIB
+ if(!pib){set('notam','ko','v'+APPV+' : réponse de SOFIA illisible (statut '+r.status+') : envoie le fichier de mise au point');return}
  const ids=pibIds(pib),nb=pib.nbNotams!=null?pib.nbNotams:ids.length;set('notam','run',nb+' NOTAM reçus, création du PDF…');
  let b=new ArrayBuffer(0);try{
  const pdfReq={':operation':'NarrowRoutePibPdf',selected:ids,adep:P.route[0],ades:P.route[P.route.length-1],alt:P.alt,waypoints:[],radius:P.radiusAD,corridor:P.width,fl_lower:P.fl_lower,fl_upper:P.fl_upper,title:'prepa_roadnotam',duration:P.duration,validFrom:P.valid_from,uuid,isFromSofia:'true',isFlightRecord:'false'};
@@ -944,7 +944,9 @@ async function exportPdf(mode){try{const bytes=await buildPdf();window.__lastPdf
  catch(x){if(x.message==='modeles'){go('set');toast('Charge d\'abord les deux modèles PDF de l\'école')}else{console.error(x);toast('Erreur pendant la création du PDF : '+x.message)}}}
 
 document.getElementById('appv').textContent='v'+APPV;refreshHave().then(render);render();window.md5=md5;
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+ // nouvelle version installée : rechargement automatique une fois
+ let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!rl){rl=true;location.reload()}})}
 </script>
 </body>
 </html>
