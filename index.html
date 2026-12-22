@@ -124,6 +124,42 @@ table.t input{height:42px}
 #home .mode:disabled{opacity:.45;cursor:default}#home .mode .tag{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.12);color:#dfe6f1}
 #home .hpic{margin-top:22px;background:none;border:0;color:#c9d3e3;font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px}
 .brand{cursor:pointer}
+#home .modes{grid-template-columns:1fr 1fr 1fr}
+#afm{position:fixed;inset:0;z-index:55;background:var(--bg);display:none;flex-direction:column}
+#afm.on{display:flex}
+#afm .atop{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:rgba(8,11,17,.92);flex-wrap:wrap;padding-top:calc(10px + env(safe-area-inset-top))}
+#afm .ttl{font-weight:800;font-size:18px;letter-spacing:.04em;flex:1}#afm .ttl b{color:var(--acc)}
+#afm .seg button.off{opacity:.45}
+#afm .abody{flex:1;display:flex;min-height:0}
+#afm .as{width:380px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;padding:12px;gap:10px;background:var(--card2)}
+#afm .as input{margin:0}
+#afm .atab{display:flex}#afm .atab button{flex:1;padding:8px 6px;font-size:13.5px}
+#afm .alst{overflow:auto;flex:1;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+#afm .ag{border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden;background:var(--card)}
+#afm .agh{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;color:var(--ink);font:inherit;font-weight:750;padding:13px 14px;cursor:pointer;text-align:left}
+#afm .agh small{color:var(--mut);font-weight:600;margin-left:6px}#afm .agh i{font-style:normal;color:var(--acc);font-size:20px}
+#afm .asg{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--acc);font-weight:700;padding:10px 14px 4px;border-top:1px solid var(--line)}
+#afm .ai{width:100%;display:flex;gap:10px;align-items:flex-start;background:none;border:0;border-top:1px solid rgba(255,255,255,.04);color:var(--ink);font:inherit;font-size:14px;text-align:left;padding:10px 14px;cursor:pointer}
+#afm .ai:hover,#afm .ai.cur{background:rgba(61,214,198,.10)}#afm .ai.cur .at{color:var(--acc)}
+#afm .an{color:var(--mut);font-variant-numeric:tabular-nums;min-width:52px;font-size:12.5px;padding-top:1px}
+#afm .at{flex:1;line-height:1.3}#afm .at small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+#afm .ap{color:var(--mut);font-size:12px;white-space:nowrap}
+#afm .sr{border:1px solid var(--line);border-radius:12px;margin-bottom:6px;background:var(--card)}#afm mark{background:rgba(255,178,36,.35);color:#fff;border-radius:3px;padding:0 2px}
+#afm .aess{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#afm .chip{font:inherit;font-size:13px;font-weight:650;border:1px solid rgba(61,214,198,.45);background:rgba(61,214,198,.08);color:var(--acc);border-radius:99px;padding:7px 12px;cursor:pointer}
+#afm .am{color:var(--mut);font-size:13.5px;margin:8px 4px}
+#afm .av{flex:1;display:flex;flex-direction:column;min-width:0}
+#afm .avt{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line)}
+#afm .acr{flex:1;min-width:0;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#afm .acr span:last-child{color:var(--ink);font-weight:700}#afm .acr i{font-style:normal;margin:0 6px;color:var(--acc)}
+#afm .avb{display:flex;align-items:center;gap:6px}#afm .avb .btn,#afm .amenu{min-height:40px;padding:6px 12px}#afm #afpn{font-size:13px;color:var(--mut);min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+#afm .amenu{display:none}
+#afm .avc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px;background:#05070b}
+#afm .apg{position:relative;margin:0 auto;box-shadow:0 10px 40px rgba(0,0,0,.6);background:#fff;width:max-content}
+#afm canvas{display:block}#afm .ahl{position:absolute;left:0;top:0;pointer-events:none}#afm .ahl div{position:absolute;background:rgba(255,190,0,.38);border-radius:2px}
+#afm .aempty{margin:auto;max-width:560px;padding:30px 20px;text-align:center}#afm .alist{margin-top:18px;text-align:left}
+#afm .arow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}#afm .arow b{flex:1}
+#afm .spin{width:42px;height:42px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);margin:0 auto 16px;animation:aspin 1s linear infinite}@keyframes aspin{to{transform:rotate(360deg)}}
+@media (max-width:900px){#afm .as{position:absolute;z-index:3;top:0;bottom:0;left:0;width:min(380px,92vw);transform:translateX(-105%);transition:transform .25s;box-shadow:10px 0 40px rgba(0,0,0,.5)}#afm .abody{position:relative}#afm .abody.side .as{transform:none}#afm .amenu{display:inline-block}#afm .ttl{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -132,10 +168,12 @@ table.t input{height:42px}
  <div class="hlogo" id="hlogo"></div>
  <h1>BRIEF<b>42</b></h1>
  <p class="hsub">Dossier de vol · Cannes Aviation Academy</p>
- <div class="modes"><button class="mode" data-a="mode_vfr"><span class="mt">VFR</span><span class="ms">Flight Planning Folder</span></button><button class="mode" disabled><span class="tag">Bientôt</span><span class="mt">IFR</span><span class="ms">En préparation</span></button></div>
+ <div class="modes"><button class="mode" data-a="mode_vfr"><span class="mt">VFR</span><span class="ms">Flight Planning Folder</span></button><button class="mode" disabled><span class="tag">Bientôt</span><span class="mt">IFR</span><span class="ms">En préparation</span></button><button class="mode" data-a="mode_afm"><span class="mt">AFM</span><span class="ms">Liseuse des manuels de vol</span></button></div>
  <div><button class="hpic" data-a="homebg">Changer l'image de fond</button><button class="hpic" data-a="homebgdel" id="hbgdel" hidden>Image par défaut</button></div>
 </div></div>
 <input type="file" id="f_homebg" accept="image/*" hidden>
+<input type="file" id="f_afm" accept="application/pdf" hidden>
+<div id="afm"></div>
 <div id="ld"></div>
 <header>
   <div class="top"><div class="brand"><svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><radialGradient id="lg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#2a2a2a"/><stop offset="1" stop-color="#000"/></radialGradient></defs><rect width="512" height="512" fill="url(#lg)"/><path transform="translate(21.0,107.7) scale(1.0698)" fill="#fff" d="M12.7,34.7 L13.0,35.8 L22.0,47.5 L33.2,63.0 L49.5,84.7 L72.3,113.7 L72.5,114.5 L71.7,115.2 L67.2,115.0 L58.5,116.2 L54.0,117.8 L50.3,119.8 L46.8,120.0 L41.5,121.2 L33.3,124.2 L29.2,126.2 L28.5,127.0 L28.7,127.8 L32.8,131.0 L41.5,135.7 L48.2,137.8 L48.7,138.3 L45.7,140.3 L27.0,144.2 L14.2,148.0 L4.0,152.8 L1.2,155.0 L0.0,156.3 L0.0,157.3 L2.0,159.0 L10.2,162.7 L29.5,168.7 L42.5,171.7 L68.8,176.8 L93.7,181.0 L94.7,181.5 L104.3,182.8 L106.8,183.8 L106.5,184.8 L99.0,188.3 L97.7,189.3 L97.7,190.3 L102.3,193.7 L107.7,196.5 L115.7,199.5 L117.2,201.0 L117.3,202.2 L114.3,204.8 L113.8,206.2 L113.8,207.8 L116.7,213.3 L118.8,215.2 L122.2,217.0 L130.2,219.5 L131.0,220.3 L133.0,224.5 L134.0,225.3 L135.5,224.8 L135.8,224.3 L135.8,223.3 L134.8,221.7 L134.8,220.8 L135.5,220.3 L144.2,221.3 L149.2,221.2 L151.2,223.0 L152.0,223.2 L152.0,221.3 L152.7,220.8 L154.8,220.8 L173.7,217.8 L186.0,216.7 L285.7,270.2 L291.5,273.8 L296.5,274.8 L308.0,275.8 L309.5,277.0 L310.7,276.2 L321.0,277.0 L338.5,277.0 L339.5,276.5 L346.7,266.7 L363.0,241.5 L363.3,240.3 L362.8,239.8 L359.7,239.0 L358.0,239.2 L350.3,243.5 L332.0,263.8 L324.7,270.3 L322.7,271.0 L306.7,261.8 L302.2,258.5 L290.5,252.8 L273.7,242.8 L233.0,217.2 L232.3,215.8 L232.3,215.0 L233.0,214.5 L247.3,212.3 L248.3,211.2 L248.5,210.2 L248.0,209.0 L246.2,207.3 L240.0,204.0 L228.8,200.8 L211.0,194.8 L209.5,193.7 L209.5,193.2 L212.2,191.8 L225.3,188.0 L240.7,185.0 L258.7,182.8 L270.8,182.7 L272.5,184.0 L274.8,183.3 L279.3,184.2 L284.5,185.7 L313.0,192.0 L326.7,195.7 L341.3,199.0 L342.8,200.8 L349.2,200.8 L351.8,199.0 L360.5,198.7 L372.3,197.0 L378.2,196.7 L384.8,194.8 L386.2,194.0 L387.0,192.3 L388.0,188.0 L395.0,165.7 L401.2,148.7 L401.8,148.0 L403.2,148.0 L413.7,153.7 L433.7,166.5 L438.7,166.8 L439.2,166.3 L438.7,164.0 L435.8,156.5 L432.5,153.2 L415.7,138.7 L416.2,136.3 L406.2,127.3 L394.5,120.0 L391.3,119.8 L389.0,118.8 L365.8,103.3 L362.5,102.2 L352.0,99.8 L345.0,100.0 L344.7,100.7 L359.8,120.8 L363.7,126.5 L364.2,127.7 L364.0,132.5 L362.2,135.5 L356.7,142.3 L346.8,153.7 L343.7,156.7 L339.2,159.0 L335.8,159.8 L328.3,160.7 L310.8,161.8 L272.8,162.7 L263.5,159.8 L246.3,153.0 L244.0,151.5 L243.7,150.7 L243.8,148.2 L240.3,149.5 L238.3,149.3 L210.2,134.8 L199.3,130.3 L192.2,128.0 L175.3,124.2 L157.7,122.0 L154.0,121.2 L139.7,121.2 L131.8,122.0 L126.8,123.0 L76.0,68.7 L66.8,58.0 L53.5,43.5 L50.0,38.2 L49.2,35.8 L49.2,34.5 L55.3,23.5 L68.8,2.5 L69.0,1.3 L68.3,0.7 L64.8,0.0 L57.5,3.7 L42.7,20.3 L34.7,27.3 L31.0,29.8 L27.2,30.8 L17.2,32.2 L13.7,33.3Z"/></svg><h1>BRIEF<b>42</b> <small id="appv" style="font-weight:400;font-size:11px;color:var(--mut);letter-spacing:0"></small></h1></div><div class="sub" id="sub"></div>
@@ -166,7 +204,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='56';
+const KEY='ff-v2',APPV='57';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['perf','Performances'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -489,7 +527,7 @@ if(el.dataset.doss!==undefined){const v=el.value,f=S.flight;if(v==='auto'){f.dos
  if(el.dataset.p==='flight.pic'){const v=el.value.trim();if(v&&!S.pics.includes(v)){S.pics.unshift(v);S.pics=S.pics.slice(0,12);save()}}
  if(el.dataset.r||el.type==='checkbox')render()});
 document.addEventListener('click',async e=>{if(e.target.closest('header .brand')){homeShow();return}const b=e.target.closest('button');if(!b)return;const f=S.flight;
- if(b.dataset.a==='mode_vfr'){homeHide();return}if(b.dataset.a==='homebg'){$('#f_homebg').click();return}if(b.dataset.a==='homebgdel'){await fdel('homebg');homeShow();return}
+ if(b.dataset.a==='mode_vfr'){homeHide();return}if(b.dataset.a==='mode_afm'){afmShow();return}if(b.dataset.a==='homebg'){$('#f_homebg').click();return}if(b.dataset.a==='homebgdel'){await fdel('homebg');homeShow();return}
  if(b.dataset.tab){go(b.dataset.tab);return}
  if(b.dataset.leg){f.cur=+b.dataset.leg;save();render();return}
  if(b.dataset.yn){set(b.dataset.yn,get(b.dataset.yn)===b.dataset.v?'':b.dataset.v);save();render();return}
@@ -1398,6 +1436,122 @@ document.getElementById('appv').textContent='v'+APPV;refreshHave().then(render);
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
  // nouvelle version installée : rechargement automatique une fois
  let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!rl){rl=true;location.reload()}})}
+/* =====================================================================
+   Liseuse AFM : index des sections lu dans le PDF, rangement par thèmes (façon FCOM),
+   recherche plein texte, favoris. Les AFM restent sur l'appareil (IndexedDB).
+   ===================================================================== */
+const AFM_T={DA40D:'DA40 D',DA40NG:'DA40 NG',DA42D:'DA42 D',DA42NG:'DA42 NG'},AFMV=1;
+const AFM_CH={'0':'Généralités du manuel','1':'Généralités','2':'Limitations','3':'Procédures d\'urgence','4A':'Procédures normales','4B':'Procédures anormales','5':'Performances','6':'Masse et centrage','7':'Description des systèmes','8':'Manutention, entretien','9':'Suppléments'};
+const AFM_CHO=['0','1','2','3','4A','4B','5','6','7','8','9'];
+// Thèmes : chapitre AFM → sous-thèmes repérés par mots-clés dans le titre (puis dans le titre parent)
+const AFM_TH=[
+ {id:'lim',ch:['2'],n:'Limitations',sub:[['Vitesses',/AIRSPEED|SPEED/],['Carburant',/FUEL/],['Moteur et hélice',/POWER.?PLANT|ENGINE|PROPELLER|GEARBOX|COOLANT|\bOIL\b/],['Masse et centrage',/MASS|WEIGHT|CENTER OF GRAVITY|C\.G\.|DATUM/],['Manœuvres et facteurs de charge',/MANEUV|MANOEUV|LOAD FACTOR|KINDS OF OPERATION|FLIGHT CREW|ALTITUDE|CROSSWIND|TEMPERATURE|SMOKING|SEAT/],['Alarmes et voyants',/WARNING|CAUTION|ADVISORY|ALERT|LIGHTS?\b|ANNUNCIAT/],['Marquages et placards',/MARKING|PLACARD/],['Équipements et systèmes',/./]]},
+ {id:'urg',ch:['3'],n:'Urgences',sub:[['Généralités',/^GENERAL$|INTRODUCTION|CERTAIN AIRSPEEDS|EMERGENCY FREQUENCY|WARNINGS \/ GENERAL|RED X/],['Incendie et fumée',/FIRE|SMOKE|CARBON MONOXIDE/],['Pannes moteur',/ENGINE|\bENG\b|RESTART|FEATHER|PROPELLER|\bECU\b|FADEC|\bOIL\b|COOLANT|GBOX|GEARBOX|\bRPM\b|STARTER|OVERSPEED/],['Électrique',/ELECTRIC(?!.*TRIM)|ALTERNATOR|\bALTN\b|GENERATOR|BATTERY|\bVOLTS?\b|\bBUS\b|\bAMPS?\b|CURRENT/],['Avionique et G1000',/G1000|\bPFD\b|\bMFD\b|DISPLAY|ATTITUDE|AHRS|\bADC\b|AIR DATA|POSN|\bALT\b|ALTITUDE|AIRSPEED|\bHDG\b|HEADING|\bVERT\b|ANNUNCIAT|AVIONIC|\bNAV\b|NAVIGATION|\bGPS\b|\bCOM\b|AUTOPILOT|TRIM/],['Carburant',/FUEL/],['Train d\'atterrissage',/GEAR|BRAKE|TIRE|WHEEL/],['Atterrissage d\'urgence',/LANDING|DITCH|GLID/],['Vrille et décrochage',/SPIN|STALL/],['Givrage et météo',/\bICE\b|ICING|DE-ICE|THUNDER/],['Portes et évacuation',/DOOR|CANOPY|EXIT|EVACUAT/],['Autres urgences',/./]]},
+ {id:'anor',ch:['4B'],n:'Procédures anormales',sub:[['Généralités',/GENERAL$|INTRODUCTION/],['Indications moteur hors limites',/\bRPM\b|COOLANT|\bCOOL\b|\bOIL\b|GEARBOX|GBOX|FUEL TEMP|INSTRUMENT INDICATION|GREEN RANGE|\bECU\b|FADEC|ENGINE/],['Électrique',/ELECTRIC(?!AL RUDDER)|ALTERNATOR|\bALTN\b|GENERATOR|BATTERY|\bVOLT|CURRENT|\bBUS\b|\bAMPS?\b/],['Carburant',/FUEL/],['Volets, commandes et train',/FLAP|TRIM|RUDDER|PEDAL|GEAR|BRAKE|CONTROL|HYDRAULIC|STICK/],['Atterrissage et décollage particuliers',/LANDING|STRIP|TAKE-OFF|GRASS/],['Avionique et G1000',/G1000|\bPFD\b|\bMFD\b|DISPLAY|AHRS|\bADC\b|\bNAV\b|NAVIGATION|\bGPS\b|\bCOM\b|AUTOPILOT|PITOT|STALL HT|AVIONIC|\bLOI\b|ANNUNCIATION/],['Cabine et verrière',/CANOPY|DOOR|COOLING GAP|HEAT|VENT/],['Autres',/./]]},
+ {id:'norm',ch:['4A'],n:'Procédures normales',sub:[['Vitesses et généralités',/AIRSPEED|INTRODUCTION|CHARACTERISTIC|ADVISORY|GLOW|XFER|AUXPUMP|\bFAN\b/],['Visite prévol et démarrage',/DAILY|PRE-?FLIGHT|BEFORE START|STARTING/],['Roulage et décollage',/TAXI|TAKE-?OFF/],['Montée et croisière',/CLIMB|CRUISE|FUEL TRANSFER|HIGH ALTITUDE/],['Après le vol',/AFTER LANDING|SHUT.?DOWN|POST.?FLIGHT|PARKING|EXIT/],['Descente, approche et atterrissage',/DESCENT|APPROACH|LANDING|GO.?AROUND/],['Conditions particulières',/./]]},
+ {id:'perf',ch:['5'],n:'Performances',sub:[['Décollage',/TAKE-?OFF/],['Montée',/CLIMB|GRADIENT/],['Croisière et carburant',/CRUISE|FUEL|ENDURANCE|RANGE|POWER SETTING|\bTAS\b/],['Atterrissage',/LANDING/],['Remise de gaz',/GO.?AROUND|BALKED/],['Étalonnages, vitesses et conversions',/STALL|CALIBRAT|ALTIMETER|\bISA\b|STANDARD ATMOSPHERE|CONVERSION|TEMPERATURE|WIND|AIRSPEED|DENSITY|PRESSURE/],['Généralités et autres',/./]]},
+ {id:'mb',ch:['6'],n:'Masse et centrage',sub:[['Masse et centrage',/./]]},
+ {id:'sys',ch:['7'],n:'Systèmes',sub:[['Commandes de vol',/FLIGHT CONTROL|FLAP|TRIM|AILERON|ELEVATOR|RUDDER|PEDAL|STALL WARN/],['Train et freins',/LANDING GEAR|\bGEAR\b|BRAKE|WHEEL|TIRE|HYDRAULIC/],['Moteur et hélice',/POWER.?PLANT|ENGINE|PROPELLER|COOLING|TURBO|EXHAUST|FADEC|\bECU\b|\bOIL\b|GEARBOX|INTAKE|IGNITION|GLOW|FIRE DETECT/],['Carburant',/FUEL/],['Électrique',/ELECTRIC|BATTERY|ALTERNATOR|GENERATOR|\bBUS\b|CIRCUIT|POWER DISTRIB/],['Cellule, cabine et sièges',/AIRFRAME|CABIN|CANOPY|DOOR|SEAT|BAGGAGE|WING|FUSELAGE|EMPENNAGE|STRUCTURE/],['Avionique et instruments',/G1000|\bPFD\b|\bMFD\b|AVIONIC|AUTOPILOT|PITOT|STATIC|\bADC\b|AIR DATA|AHRS|ATTITUDE|\bNAV\b|\bCOM\b|TRANSPONDER|\bGPS\b|INSTRUMENT|DISPLAY|AUDIO|\bELT\b|INTEGRATED|STANDBY|WEATHER RADAR|\bGWX\b|WARNING|CAUTION|ANNUNC/],['Chauffage, ventilation et dégivrage',/HEAT|VENT|DE-?IC|\bICE\b|ICING|OXYGEN|CLIMAT|AIR CONDITION/],['Éclairage',/LIGHT/],['Autres',/./]]},
+ {id:'ent',ch:['8'],n:'Au sol et entretien',sub:[['Au sol et entretien',/./]]},
+ {id:'gen',ch:['0','1'],n:'Généralités',sub:[['Généralités',/./]]},
+ {id:'sup',ch:['9'],n:'Suppléments',sub:[['Suppléments',/./]]}];
+// Raccourcis « essentiels » : premier titre qui correspond, dans le chapitre donné
+const AFM_ESS=[['Vitesses limites','2',/^AIRSPEED$|AIRSPEED$/],['Masses limites','2',/^MASS|WEIGHT/],['Carburant (limites)','2',/^FUEL$|FUEL QUANTITY/],['Vitesses procédures normales','4A',/AIRSPEED/],['Panne moteur','3',/ENGINE (FAILURE|PROBLEMS|TROUBLE)|ENGINE FAIL|ENGINE SECURING/],['Feu et fumée','3',/FIRE|SMOKE/],['Décollage (checklist)','4A',/^TAKE-?OFF$/],['Atterrissage (checklist)','4A',/APPROACH|LANDING/],['Décollage (perfos)','5',/TAKE-?OFF DISTANCE/],['Atterrissage (perfos)','5',/LANDING DISTANCE/]];
+
+const AF={t:null,idx:null,doc:null,page:1,tab:'th',q:'',zoom:1,hl:[],open:{},busy:false};
+const afmKey=t=>'afm_'+t,afmIdxKey=t=>'afmidx_'+t;
+function afmFav(){try{return JSON.parse(localStorage.getItem('afm-fav')||'{}')}catch(e){return{}}}
+function afmFavSet(o){try{localStorage.setItem('afm-fav',JSON.stringify(o))}catch(e){}}
+
+// ---- lecture du PDF : lignes de texte par page, titres numérotés ----
+function afmLines(items){const L=[];for(const it of items){if(!it.str||!it.str.trim()||!it.transform)continue;const y=it.transform[5],x=it.transform[4];let l=L.find(l=>Math.abs(l.y-y)<2.6);if(!l)L.push(l={y,it:[]});l.it.push({x,w:it.width||0,s:it.str})}
+ L.sort((a,b)=>b.y-a.y);return L.map(l=>{l.it.sort((a,b)=>a.x-b.x);let s='',e=null;for(const i of l.it){if(e!=null&&i.x-e>1.5&&!/\s$/.test(s))s+=' ';s+=i.s;e=i.x+i.w}return s.replace(/\s+/g,' ').trim()})}
+const AFM_HD=/^[^\w(]*(\d{1,2}[AB]?(?:\.\d{1,2}){1,3})\.?\s+(\S.{1,110})$/;
+function afmChapOf(num){const m=num.match(/^(\d{1,2})([AB])?/);return m[1]==='4'&&m[2]?'4'+m[2]:m[1]}
+function afmCmp(a,b){const k=s=>s.split('.').map((p,i)=>i===0?(AFM_CHO.indexOf(afmChapOf(s))+1)*100:+p),A=k(a),B=k(b);for(let i=0;i<Math.max(A.length,B.length);i++){const x=A[i]==null?-1:A[i],y=B[i]==null?-1:B[i];if(x!==y)return x-y}return 0}
+function afmTitleOk(t){if(/^[-–]/.test(t)||/[.,;:]$/.test(t))return false;const L=t.replace(/[^A-Za-z]/g,'');if(L.length<3)return false;const U=t.replace(/[^A-Z]/g,'').length;return U/L.length>=.85&&!/\.\s?\.\s?\./.test(t)&&!/\d+[AB]?\s*-\s*\d+\s*$/.test(t)&&t.length<=110}
+async function afmBuild(bytes,prog){const lib=await pdfjs(),task=lib.getDocument({data:bytes}),doc=await task.promise,n=doc.numPages,pages=[],heads=[],seen=new Set();let last=null;
+ for(let p=1;p<=n;p++){const pg=await doc.getPage(p),tc=await pg.getTextContent(),lines=afmLines(tc.items);pages.push(lines.join('\n'));pg.cleanup();
+  if(prog&&p%8===0)prog(p,n);
+  const toc=lines.filter(l=>/\.\s?\.\s?\.[ .]*\d{1,2}[AB]?\s*-\s*\d+\s*$/.test(l)).length>=4;if(toc)continue;
+  for(let i=0;i<lines.length;i++){const m=lines[i].match(AFM_HD);if(!m)continue;let num=m[1],title=m[2].replace(/\s*%+\s*$/,'').trim();const ch=afmChapOf(num);if(!(ch in AFM_CH))continue;if(!afmTitleOk(title))continue;
+   if(/\b(THE|OF|ON|AND|IN|TO|FOR|WITH|OR|A|AN|BY)$/.test(title)&&lines[i+1]&&!AFM_HD.test(lines[i+1])&&afmTitleOk(lines[i+1])&&lines[i+1].length<70)title+=' '+lines[i+1].trim();
+   if(seen.has(num))continue;
+   if(last){if(afmCmp(num,last)<=0)continue;const ci=AFM_CHO.indexOf(ch),cl=AFM_CHO.indexOf(afmChapOf(last));if(ci>cl+1)continue}
+   else if(AFM_CHO.indexOf(ch)>2)continue;
+   seen.add(num);last=num;heads.push({num,title,page:p,lv:num.split('.').length,ch})}}
+ try{await task.destroy()}catch(e){}return{v:AFMV,n,pages,heads,built:Date.now()}}
+
+// ---- arbre et thèmes ----
+function afmTree(idx){const H=idx.heads;H.forEach((h,i)=>{h.i=i;h.kids=[];h.parent=null});for(const h of H){for(let j=h.i-1;j>=0;j--){const p=H[j];if(p.lv<h.lv&&h.num.startsWith(p.num+'.')){h.parent=p;p.kids.push(h);break}}}
+ H.forEach(h=>{const nx=H.slice(h.i+1).find(x=>x.lv<=h.lv);h.end=nx?Math.max(h.page,nx.page-(nx.page>h.page?1:0)):idx.n});return H}
+function afmThemes(idx){const H=afmTree(idx),out=AFM_TH.map(t=>({...t,groups:t.sub.map(s=>({n:s[0],re:s[1],items:[]}))}));
+ for(const h of H){if(h.kids.length)continue;const T=out.find(t=>t.ch.includes(h.ch));if(!T)continue;const txt=h.title+' '+(h.parent?h.parent.title:'');const g=T.groups.find(g=>g.re.test(h.title))||T.groups.find(g=>g.re.test(txt))||T.groups[T.groups.length-1];g.items.push(h)}
+ out.forEach(t=>{t.groups=t.groups.filter(g=>g.items.length);t.count=t.groups.reduce((a,g)=>a+g.items.length,0)});return out.filter(t=>t.count)}
+function afmAt(p){const H=AF.idx&&AF.idx.heads||[];let best=null;for(const h of H){if(h.page<=p&&(!best||h.page>=best.page))best=h}return best}
+function afmCrumb(h){const a=[];while(h){a.unshift(h);h=h.parent}return a}
+
+// ---- écran ----
+async function afmShow(t){$('#afm').classList.add('on');$('#home').classList.add('out');const have={};for(const k in AFM_T)have[k]=!!(await fget(afmIdxKey(k)).catch(()=>null));AF.have=have;
+ t=t||AF.t||(()=>{try{const a=acType();if(have[a])return a}catch(e){}return Object.keys(have).find(k=>have[k])||null})();await afmOpen(t)}
+function afmHide(){$('#afm').classList.remove('on');homeShow()}
+async function afmOpen(t){AF.t=t;AF.idx=null;AF.doc=null;AF.hl=[];afmRender();if(!t||!AF.have[t])return;
+ try{const raw=await fget(afmIdxKey(t));AF.idx=typeof raw==='string'?JSON.parse(raw):raw;afmTree(AF.idx);AF.themes=afmThemes(AF.idx);const lib=await pdfjs(),b=await fget(afmKey(t));AF.doc=await lib.getDocument({data:new Uint8Array(b).slice()}).promise;
+  const fav=afmFav(),pos=fav['@'+t];AF.page=pos||1;afmRender();afmPage(AF.page)}catch(x){toast('AFM illisible : '+x.message)}}
+async function afmLoad(t,file){if(!file)return;AF.busy=true;afmRender();const st=$('#afmprog');try{const buf=new Uint8Array(await file.arrayBuffer());
+  const idx=await afmBuild(buf.slice(),(p,n)=>{if(st)st.textContent=`Lecture de l'AFM ${AFM_T[t]} : page ${p} / ${n}`});
+  if(idx.heads.length<20)throw new Error('peu de sections reconnues ('+idx.heads.length+'), est-ce bien un AFM Diamond ?');
+  await fput(afmKey(t),buf);await fput(afmIdxKey(t),JSON.stringify(idx));AF.have[t]=true;toast(`AFM ${AFM_T[t]} : ${idx.n} pages, ${idx.heads.length} sections`);AF.busy=false;await afmOpen(t)}
+ catch(x){AF.busy=false;afmRender();toast('Lecture impossible : '+x.message)}}
+async function afmDel(t){if(!confirm('Retirer l\'AFM '+AFM_T[t]+' de cet appareil ?'))return;await fdel(afmKey(t));await fdel(afmIdxKey(t));AF.have[t]=false;if(AF.t===t){AF.t=Object.keys(AF.have).find(k=>AF.have[k])||null}await afmOpen(AF.t)}
+
+function afmItem(h,ctx){const fav=afmFav(),k=AF.t+':'+h.num,on=!!fav[k];return `<button class="ai${AF.cur&&AF.cur.num===h.num?' cur':''}" data-afp="${h.page}" data-afh="${esc(h.num)}"><span class="an">${esc(h.num)}</span><span class="at">${esc(h.title)}${ctx&&h.parent?`<small>${esc(h.parent.title)}</small>`:''}</span><span class="ap">${on?'★ ':''}p.${h.page}</span></button>`}
+function afmListHtml(){if(!AF.idx)return '';const q=AF.q.trim();
+ if(q.length>=2)return afmSearchHtml(q);
+ if(AF.tab==='fav'){const fav=afmFav(),H=AF.idx.heads.filter(h=>fav[AF.t+':'+h.num]);return H.length?H.map(h=>afmItem(h,1)).join(''):'<p class="am">Aucun favori. Ouvre une section puis touche ☆ en haut de la page.</p>'}
+ if(AF.tab==='ch'){const H=AF.idx.heads;return AFM_CHO.filter(c=>H.some(h=>h.ch===c)).map(c=>{const id='c'+c,op=AF.open[id];return `<div class="ag"><button class="agh" data-afo="${id}"><span>${c==='4A'||c==='4B'?c:'Ch. '+c} · ${esc(AFM_CH[c])}</span><i>${op?'−':'+'}</i></button>${op?H.filter(h=>h.ch===c).map(h=>`<div style="padding-left:${(h.lv-2)*14}px">${afmItem(h)}</div>`).join(''):''}</div>`}).join('')}
+ const ess=AFM_ESS.map(([n,c,re])=>{const h=AF.idx.heads.find(h=>h.ch===c&&re.test(h.title));return h?`<button class="chip" data-afp="${h.page}" data-afh="${esc(h.num)}">${esc(n)}</button>`:''}).join('');
+ return `<div class="aess">${ess}</div>`+AF.themes.map(T=>{const op=AF.open[T.id];return `<div class="ag"><button class="agh" data-afo="${T.id}"><span>${esc(T.n)} <small>${T.count}</small></span><i>${op?'−':'+'}</i></button>${op?T.groups.map(g=>`${T.groups.length>1?`<div class="asg">${esc(g.n)}</div>`:''}${g.items.map(h=>afmItem(h,1)).join('')}`).join(''):''}</div>`}).join('')}
+function afmTerms(q){return q.toLowerCase().split(/\s+/).filter(w=>w.length>=2)}
+function afmSearchHtml(q){const T=afmTerms(q),P=AF.idx.pages,res=[];for(let i=0;i<P.length&&res.length<80;i++){const low=P[i].toLowerCase();if(!T.every(t=>low.includes(t)))continue;const at=low.indexOf(T[0]),a=Math.max(0,at-70),sn=P[i].slice(a,at+130).replace(/\n/g,' ');res.push({p:i+1,sn:(a?'…':'')+sn+'…'})}
+ if(!res.length)return '<p class="am">Aucun résultat dans cet AFM.</p>';
+ const mk=s=>{let h=esc(s);T.forEach(t=>{h=h.replace(new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')});return h};
+ return `<p class="am">${res.length}${res.length>=80?'+':''} page${res.length>1?'s':''}</p>`+res.map(r=>{const h=afmAt(r.p);return `<button class="ai sr" data-afp="${r.p}" data-afq="1"><span class="at">${h?`<b>${esc(h.num)} ${esc(h.title)}</b>`:''}<small>${mk(r.sn)}</small></span><span class="ap">p.${r.p}</span></button>`}).join('')}
+function afmRender(){const el=$('#afm');if(!el)return;const t=AF.t,have=AF.have||{};
+ const seg=Object.keys(AFM_T).map(k=>`<button class="${k===t?'on':''}${have[k]?'':' off'}" data-aft="${k}">${AFM_T[k]}</button>`).join('');
+ let side,main;
+ if(AF.busy){side='';main=`<div class="aempty"><div class="spin"></div><p id="afmprog">Lecture de l'AFM…</p><p class="am">L'appli repère les chapitres et sections. Ça se fait une seule fois par AFM.</p></div>`}
+ else if(!t||!have[t]){side='';main=`<div class="aempty"><h2>${t?'AFM '+AFM_T[t]+' pas encore chargé':'Aucun AFM chargé'}</h2><p class="am">Charge le PDF de l'AFM depuis la tablette. Il reste sur cet appareil, il n'est envoyé nulle part.</p><div class="alist">${Object.keys(AFM_T).map(k=>`<div class="arow"><b>${AFM_T[k]}</b><span class="pill ${have[k]?'ok':'no'}">${have[k]?'chargé':'manquant'}</span><button class="btn sm ${have[k]?'':'pri'}" data-afl="${k}">${have[k]?'Remplacer':'Charger le PDF'}</button>${have[k]?`<button class="btn sm" data-afd="${k}">Retirer</button>`:''}</div>`).join('')}</div></div>`}
+ else{side=`<div class="as"><input id="afq" type="search" placeholder="Rechercher dans l'AFM ${AFM_T[t]}…" value="${esc(AF.q)}" autocomplete="off"><div class="seg atab">${[['th','Thèmes'],['ch','Chapitres AFM'],['fav','★ Favoris']].map(x=>`<button class="${AF.tab===x[0]?'on':''}" data-aftab="${x[0]}">${x[1]}</button>`).join('')}</div><div class="alst" id="aflist">${afmListHtml()}</div></div>`;
+  main=`<div class="av"><div class="avt"><button class="btn sm amenu" data-afa="menu">☰</button><div class="acr" id="afcr"></div><div class="avb"><button class="btn sm" data-afa="fav" id="affav">☆</button><button class="btn sm" data-afa="zm">−</button><button class="btn sm" data-afa="zp">+</button><button class="btn sm" data-afa="prev">‹</button><span id="afpn"></span><button class="btn sm" data-afa="next">›</button></div></div><div class="avc" id="afvc"><div class="apg" id="afpg"><canvas id="afcv"></canvas><div class="ahl" id="afhl"></div></div></div></div>`}
+ el.innerHTML=`<div class="atop"><button class="btn sm" data-afa="home">‹ Accueil</button><div class="ttl">Liseuse <b>AFM</b></div><div class="seg">${seg}</div><button class="btn sm" data-afa="manage">Gérer</button></div><div class="abody${AF.side?' side':''}">${side}${main}</div>`;
+ const q=$('#afq');if(q)q.addEventListener('input',()=>{AF.q=q.value;clearTimeout(afmRender.t);afmRender.t=setTimeout(()=>{$('#aflist').innerHTML=afmListHtml()},160)})}
+async function afmPage(p,terms){if(!AF.doc)return;p=Math.max(1,Math.min(AF.idx.n,p));AF.page=p;AF.hl=terms||AF.hl||[];const fav=afmFav();fav['@'+AF.t]=p;afmFavSet(fav);
+ const h=afmAt(p);AF.cur=h;const cr=$('#afcr');if(cr)cr.innerHTML=h?afmCrumb(h).map(x=>`<span>${esc(x.num)} ${esc(x.title)}</span>`).join('<i>›</i>'):`<span>${esc(AFM_CH['0'])}</span>`;
+ const pn=$('#afpn');if(pn)pn.textContent=`${p} / ${AF.idx.n}`;const fb=$('#affav');if(fb)fb.textContent=h&&fav[AF.t+':'+h.num]?'★':'☆';
+ const vc=$('#afvc'),cv=$('#afcv');if(!vc||!cv)return;const pg=await AF.doc.getPage(p),w0=pg.getViewport({scale:1}),W=Math.max(320,vc.clientWidth-24)*AF.zoom,sc=W/w0.width,vp=pg.getViewport({scale:sc}),dpr=Math.min(window.devicePixelRatio||1,2.5);
+ cv.width=Math.floor(vp.width*dpr);cv.height=Math.floor(vp.height*dpr);cv.style.width=vp.width+'px';cv.style.height=vp.height+'px';const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+ if(AF.task)try{AF.task.cancel()}catch(e){}AF.task=pg.render({canvasContext:ctx,viewport:vp});try{await AF.task.promise}catch(e){return}
+ const hl=$('#afhl');if(!hl||!cv.isConnected)return;hl.innerHTML='';hl.style.width=vp.width+'px';hl.style.height=vp.height+'px';
+ if(AF.hl.length){const tc=await pg.getTextContent();let first=null;for(const it of tc.items){const s=(it.str||'').toLowerCase();if(!AF.hl.some(t=>s.includes(t)))continue;const M=vp.transform,P=(x,y)=>[M[0]*x+M[2]*y+M[4],M[1]*x+M[3]*y+M[5]],[x0,y0]=P(it.transform[4],it.transform[5]-2),[x1,y1]=P(it.transform[4]+it.width,it.transform[5]+Math.hypot(it.transform[2],it.transform[3]));const d=document.createElement('div');d.style.cssText=`left:${Math.min(x0,x1)}px;top:${Math.min(y0,y1)}px;width:${Math.abs(x1-x0)}px;height:${Math.abs(y1-y0)}px`;hl.appendChild(d);if(first==null)first=Math.min(y0,y1)}
+  if(first!=null)vc.scrollTop=Math.max(0,first-120);else vc.scrollTop=0}else vc.scrollTop=0;
+ document.querySelectorAll('#aflist .ai.cur').forEach(b=>b.classList.remove('cur'));if(h)document.querySelectorAll(`#aflist .ai[data-afh="${CSS.escape(h.num)}"]`).forEach(b=>b.classList.add('cur'))}
+document.addEventListener('click',async e=>{const r=e.target.closest('#afm [data-aft],#afm [data-aftab],#afm [data-afo],#afm [data-afp],#afm [data-afa],#afm [data-afl],#afm [data-afd]');if(!r)return;const d=r.dataset;
+ if(d.aft){if(AF.have[d.aft])await afmOpen(d.aft);else{AF.t=d.aft;afmRender()}return}
+ if(d.aftab){AF.tab=d.aftab;AF.q='';afmRender();if(AF.doc)afmPage(AF.page);return}
+ if(d.afo){AF.open[d.afo]=!AF.open[d.afo];$('#aflist').innerHTML=afmListHtml();return}
+ if(d.afp){AF.side=false;$('#afm .abody').classList.remove('side');await afmPage(+d.afp,d.afq?afmTerms(AF.q):[]);return}
+ if(d.afl){const i=$('#f_afm');i.dataset.t=d.afl;i.click();return}
+ if(d.afd){await afmDel(d.afd);return}
+ const a=d.afa;if(a==='home')afmHide();else if(a==='manage'){AF.t=null;afmRender();AF.t=null}else if(a==='prev')afmPage(AF.page-1);else if(a==='next')afmPage(AF.page+1);
+ else if(a==='zp'){AF.zoom=Math.min(3,AF.zoom+.25);afmPage(AF.page)}else if(a==='zm'){AF.zoom=Math.max(.5,AF.zoom-.25);afmPage(AF.page)}
+ else if(a==='menu'){AF.side=!AF.side;$('#afm .abody').classList.toggle('side',AF.side)}
+ else if(a==='fav'){const h=AF.cur;if(!h)return;const f=afmFav(),k=AF.t+':'+h.num;if(f[k])delete f[k];else f[k]=1;afmFavSet(f);$('#affav').textContent=f[k]?'★':'☆';if(AF.tab==='fav'||!AF.q)$('#aflist').innerHTML=afmListHtml()}});
+document.addEventListener('keydown',e=>{if(!$('#afm')||!$('#afm').classList.contains('on')||e.target.closest('input'))return;if(e.key==='ArrowRight')afmPage(AF.page+1);if(e.key==='ArrowLeft')afmPage(AF.page-1)});
+(()=>{let x0=null;document.addEventListener('touchstart',e=>{if(e.target.closest('#afvc')&&e.touches.length===1&&AF.zoom<=1)x0=e.touches[0].clientX},{passive:true});document.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>70)afmPage(AF.page+(dx<0?1:-1))},{passive:true})})();
+window.addEventListener('resize',()=>{if($('#afm')&&$('#afm').classList.contains('on')&&AF.doc){clearTimeout(afmPage.r);afmPage.r=setTimeout(()=>afmPage(AF.page),200)}});
+
+$('#f_afm').addEventListener('change',e=>{const f=e.target.files[0],t=e.target.dataset.t;e.target.value='';if(f&&t)afmLoad(t,f)});
 </script>
 </body>
 </html>
