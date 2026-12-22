@@ -148,7 +148,8 @@ table.t input{height:42px}
 #afm .aess{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 #afm .chip{font:inherit;font-size:13px;font-weight:650;border:1px solid rgba(61,214,198,.45);background:rgba(61,214,198,.08);color:var(--acc);border-radius:99px;padding:7px 12px;cursor:pointer}
 #afm .am{color:var(--mut);font-size:13.5px;margin:8px 4px}
-#afm .av{flex:1;display:flex;flex-direction:column;min-width:0}
+#afm .av{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+#afm .atopbtn{position:absolute;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:2;background:rgba(17,23,34,.92);border-color:rgba(61,214,198,.55);color:var(--acc);box-shadow:0 8px 24px rgba(0,0,0,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #afm .avt{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line)}
 #afm .acr{flex:1;min-width:0;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#afm .acr span:last-child{color:var(--ink);font-weight:700}#afm .acr i{font-style:normal;margin:0 6px;color:var(--acc)}
 #afm .avb{display:flex;align-items:center;gap:6px}#afm .avb .btn,#afm .amenu{min-height:40px;padding:6px 12px}#afm #afpn{font-size:13px;color:var(--mut);min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
@@ -204,7 +205,7 @@ table.t input{height:42px}
    une fois dans Réglages et conservés sur l'appareil (IndexedDB).
    Aucune donnée ne quitte l'appareil.
    ===================================================================== */
-const KEY='ff-v2',APPV='57';
+const KEY='ff-v2',APPV='58';
 const STEPS=[['init','Vol'],['legs','Legs'],['data','Données'],['ad','Aérodromes'],['fuel','Fuel'],['mb','Masse & centrage'],['perf','Performances'],['docs','Documents'],['safety','Décision'],['export','Export']];
 const ROLES=[['dep','DEPARTURE'],['toalt','T/O ALTERNATE'],['dest','DESTINATION'],['alt1','ALTERNATE 1'],['alt2','ALTERNATE 2']];
 const AC_DOCS=['Aircraft flight manual (AFM)','Original certificate of registration','Original certificate of airworthiness','Noise certificate','Original aircraft radio licence','Third party liability insurance certificate(s)','Aircraft technical log','Weighing report','Technical log','Procedures and visual signals information (interception)','Information concerning search and rescue services','MEL'];
@@ -1510,8 +1511,7 @@ function afmListHtml(){if(!AF.idx)return '';const q=AF.q.trim();
  if(q.length>=2)return afmSearchHtml(q);
  if(AF.tab==='fav'){const fav=afmFav(),H=AF.idx.heads.filter(h=>fav[AF.t+':'+h.num]);return H.length?H.map(h=>afmItem(h,1)).join(''):'<p class="am">Aucun favori. Ouvre une section puis touche ☆ en haut de la page.</p>'}
  if(AF.tab==='ch'){const H=AF.idx.heads;return AFM_CHO.filter(c=>H.some(h=>h.ch===c)).map(c=>{const id='c'+c,op=AF.open[id];return `<div class="ag"><button class="agh" data-afo="${id}"><span>${c==='4A'||c==='4B'?c:'Ch. '+c} · ${esc(AFM_CH[c])}</span><i>${op?'−':'+'}</i></button>${op?H.filter(h=>h.ch===c).map(h=>`<div style="padding-left:${(h.lv-2)*14}px">${afmItem(h)}</div>`).join(''):''}</div>`}).join('')}
- const ess=AFM_ESS.map(([n,c,re])=>{const h=AF.idx.heads.find(h=>h.ch===c&&re.test(h.title));return h?`<button class="chip" data-afp="${h.page}" data-afh="${esc(h.num)}">${esc(n)}</button>`:''}).join('');
- return `<div class="aess">${ess}</div>`+AF.themes.map(T=>{const op=AF.open[T.id];return `<div class="ag"><button class="agh" data-afo="${T.id}"><span>${esc(T.n)} <small>${T.count}</small></span><i>${op?'−':'+'}</i></button>${op?T.groups.map(g=>`${T.groups.length>1?`<div class="asg">${esc(g.n)}</div>`:''}${g.items.map(h=>afmItem(h,1)).join('')}`).join(''):''}</div>`}).join('')}
+ return AF.themes.map(T=>{const op=AF.open[T.id];return `<div class="ag"><button class="agh" data-afo="${T.id}"><span>${esc(T.n)} <small>${T.count}</small></span><i>${op?'−':'+'}</i></button>${op?T.groups.map(g=>`${T.groups.length>1?`<div class="asg">${esc(g.n)}</div>`:''}${g.items.map(h=>afmItem(h,1)).join('')}`).join(''):''}</div>`}).join('')}
 function afmTerms(q){return q.toLowerCase().split(/\s+/).filter(w=>w.length>=2)}
 function afmSearchHtml(q){const T=afmTerms(q),P=AF.idx.pages,res=[];for(let i=0;i<P.length&&res.length<80;i++){const low=P[i].toLowerCase();if(!T.every(t=>low.includes(t)))continue;const at=low.indexOf(T[0]),a=Math.max(0,at-70),sn=P[i].slice(a,at+130).replace(/\n/g,' ');res.push({p:i+1,sn:(a?'…':'')+sn+'…'})}
  if(!res.length)return '<p class="am">Aucun résultat dans cet AFM.</p>';
@@ -1523,7 +1523,7 @@ function afmRender(){const el=$('#afm');if(!el)return;const t=AF.t,have=AF.have|
  if(AF.busy){side='';main=`<div class="aempty"><div class="spin"></div><p id="afmprog">Lecture de l'AFM…</p><p class="am">L'appli repère les chapitres et sections. Ça se fait une seule fois par AFM.</p></div>`}
  else if(!t||!have[t]){side='';main=`<div class="aempty"><h2>${t?'AFM '+AFM_T[t]+' pas encore chargé':'Aucun AFM chargé'}</h2><p class="am">Charge le PDF de l'AFM depuis la tablette. Il reste sur cet appareil, il n'est envoyé nulle part.</p><div class="alist">${Object.keys(AFM_T).map(k=>`<div class="arow"><b>${AFM_T[k]}</b><span class="pill ${have[k]?'ok':'no'}">${have[k]?'chargé':'manquant'}</span><button class="btn sm ${have[k]?'':'pri'}" data-afl="${k}">${have[k]?'Remplacer':'Charger le PDF'}</button>${have[k]?`<button class="btn sm" data-afd="${k}">Retirer</button>`:''}</div>`).join('')}</div></div>`}
  else{side=`<div class="as"><input id="afq" type="search" placeholder="Rechercher dans l'AFM ${AFM_T[t]}…" value="${esc(AF.q)}" autocomplete="off"><div class="seg atab">${[['th','Thèmes'],['ch','Chapitres AFM'],['fav','★ Favoris']].map(x=>`<button class="${AF.tab===x[0]?'on':''}" data-aftab="${x[0]}">${x[1]}</button>`).join('')}</div><div class="alst" id="aflist">${afmListHtml()}</div></div>`;
-  main=`<div class="av"><div class="avt"><button class="btn sm amenu" data-afa="menu">☰</button><div class="acr" id="afcr"></div><div class="avb"><button class="btn sm" data-afa="fav" id="affav">☆</button><button class="btn sm" data-afa="zm">−</button><button class="btn sm" data-afa="zp">+</button><button class="btn sm" data-afa="prev">‹</button><span id="afpn"></span><button class="btn sm" data-afa="next">›</button></div></div><div class="avc" id="afvc"><div class="apg" id="afpg"><canvas id="afcv"></canvas><div class="ahl" id="afhl"></div></div></div></div>`}
+  main=`<div class="av"><div class="avt"><button class="btn sm amenu" data-afa="menu">☰</button><div class="acr" id="afcr"></div><div class="avb"><button class="btn sm" data-afa="fav" id="affav">☆</button><button class="btn sm" data-afa="zm">−</button><button class="btn sm" data-afa="zp">+</button><button class="btn sm" data-afa="prev">‹</button><span id="afpn"></span><button class="btn sm" data-afa="next">›</button></div></div><div class="avc" id="afvc"><div class="apg" id="afpg"><canvas id="afcv"></canvas><div class="ahl" id="afhl"></div></div></div><button class="btn atopbtn" data-afa="top">⌂ Début de l'AFM</button></div>`}
  el.innerHTML=`<div class="atop"><button class="btn sm" data-afa="home">‹ Accueil</button><div class="ttl">Liseuse <b>AFM</b></div><div class="seg">${seg}</div><button class="btn sm" data-afa="manage">Gérer</button></div><div class="abody${AF.side?' side':''}">${side}${main}</div>`;
  const q=$('#afq');if(q)q.addEventListener('input',()=>{AF.q=q.value;clearTimeout(afmRender.t);afmRender.t=setTimeout(()=>{$('#aflist').innerHTML=afmListHtml()},160)})}
 async function afmPage(p,terms){if(!AF.doc)return;p=Math.max(1,Math.min(AF.idx.n,p));AF.page=p;AF.hl=terms||AF.hl||[];const fav=afmFav();fav['@'+AF.t]=p;afmFavSet(fav);
@@ -1545,6 +1545,7 @@ document.addEventListener('click',async e=>{const r=e.target.closest('#afm [data
  if(d.afd){await afmDel(d.afd);return}
  const a=d.afa;if(a==='home')afmHide();else if(a==='manage'){AF.t=null;afmRender();AF.t=null}else if(a==='prev')afmPage(AF.page-1);else if(a==='next')afmPage(AF.page+1);
  else if(a==='zp'){AF.zoom=Math.min(3,AF.zoom+.25);afmPage(AF.page)}else if(a==='zm'){AF.zoom=Math.max(.5,AF.zoom-.25);afmPage(AF.page)}
+ else if(a==='top'){AF.q='';AF.open={};AF.hl=[];const q=$('#afq');if(q)q.value='';const l=$('#aflist');if(l){l.innerHTML=afmListHtml();l.scrollTop=0}afmPage(1)}
  else if(a==='menu'){AF.side=!AF.side;$('#afm .abody').classList.toggle('side',AF.side)}
  else if(a==='fav'){const h=AF.cur;if(!h)return;const f=afmFav(),k=AF.t+':'+h.num;if(f[k])delete f[k];else f[k]=1;afmFavSet(f);$('#affav').textContent=f[k]?'★':'☆';if(AF.tab==='fav'||!AF.q)$('#aflist').innerHTML=afmListHtml()}});
 document.addEventListener('keydown',e=>{if(!$('#afm')||!$('#afm').classList.contains('on')||e.target.closest('input'))return;if(e.key==='ArrowRight')afmPage(AF.page+1);if(e.key==='ArrowLeft')afmPage(AF.page-1)});
